@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ArrowLeft, Check, Download, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Check, CloudUpload, Download, Plus, Trash2, Upload } from 'lucide-react';
 import { STAGE_LABELS } from '../data/grid27';
 import { analyzeProject } from '../engine/storyEngine';
 import type { GridItemId, Project } from '../types/project';
@@ -8,6 +8,8 @@ import { StarPlot } from './StarPlot';
 
 interface ProjectsListViewProps {
   projects: Project[];
+  showTransferToCloud?: boolean;
+  onTransferToCloud?: () => void;
   onOpenDetails: (projectId: string) => void;
   onToggleQuickStep: (projectId: string, itemId: GridItemId) => void;
   onDeleteProject: (projectId: string) => void;
@@ -17,6 +19,8 @@ interface ProjectsListViewProps {
 
 export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
   projects,
+  showTransferToCloud,
+  onTransferToCloud,
   onOpenDetails,
   onToggleQuickStep,
   onDeleteProject,
@@ -87,6 +91,16 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
           <p className="page-sub">نظرة سريعة على توازن كل مشروع وخطواته التالية الصح.</p>
         </div>
         <div className="page-intro-actions">
+          {showTransferToCloud && onTransferToCloud && (
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={onTransferToCloud}
+            >
+              <CloudUpload size={15} />
+              نقل مشاريعي للموقع الأونلاين
+            </button>
+          )}
           <button
             type="button"
             className="btn-icon-subtle"

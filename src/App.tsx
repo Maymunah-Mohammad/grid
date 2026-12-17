@@ -19,12 +19,37 @@ import { runGeminiReview } from './services/geminiReview';
 import type { GridItemId, Project } from './types/project';
 
 const STORAGE_KEY = 'the_grid_projects_v4';
+const CLOUD_URL = 'https://grid-production-8bce75cc.up.railway.app';
 
 type ViewMode =
   | { type: 'projects' }
   | { type: 'new'; editingId?: string }
   | { type: 'details'; projectId: string }
   | { type: 'products' };
+
+function encodeProjectsForHash(list: Project[]): string {
+  const json = JSON.stringify(list);
+  const bytes = new TextEncoder().encode(json);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeProjectsFromHash(): Project[] | null {
+  try {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#import=')) return null;
+    const raw = hash.slice('#import='.length).replace(/-/g, '+').replace(/_/g, '/');
+    const pad = raw.length % 4 === 0 ? '' : '='.repeat(4 - (raw.length % 4));
+    const binary = atob(raw + pad);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    const parsed = JSON.parse(json) as Project[];
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function loadLocalProjects(): Project[] {
   try {
@@ -55,27 +80,43 @@ export const App: React.FC = () => {
 
   const [aiLoadingId, setAiLoadingId] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [pendingHashImport, setPendingHashImport] = useState<Project[] | null>(() =>
+    decodeProjectsFromHash()
+  );
 
-  const syncFromCloud = useCallback(async () => {
-    try {
-      const data = await fetchCloudProjects();
-      if (!data.cloudEnabled) return;
-      if (data.projects.length > 0) {
-        setProjects(data.projects);
-      } else {
-        // First time in cloud: if browser already has real user projects locally, upload them automatically!
-        const local = loadLocalProjects().filter((p) => !p.id.startsWith('sample_'));
-        if (local.length > 0) {
-          await importCloudProjects(local);
-          setProjects(local);
-        } else {
-          setProjects([]);
+  const isLocalhost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+
+  const syncFromCloud = useCallback(
+    async (extraToImport?: Project[] | null) => {
+      try {
+        const toPush = extraToImport && extraToImport.length > 0 ? extraToImport : null;
+        if (toPush) {
+          await importCloudProjects(toPush);
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          setPendingHashImport(null);
         }
+
+        const data = await fetchCloudProjects();
+        if (!data.cloudEnabled) return;
+        if (data.projects.length > 0) {
+          setProjects(data.projects);
+        } else {
+          const local = loadLocalProjects().filter((p) => !p.id.startsWith('sample_'));
+          if (local.length > 0) {
+            await importCloudProjects(local);
+            setProjects(local);
+          } else {
+            setProjects([]);
+          }
+        }
+      } catch {
+        // keep local state if fetch fails
       }
-    } catch {
-      // keep local state if fetch fails
-    }
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     document.documentElement.lang = 'ar';
@@ -91,7 +132,7 @@ export const App: React.FC = () => {
       setAiReady(status.aiReady);
 
       if (status.cloudEnabled && (!status.authEnabled || status.user)) {
-        await syncFromCloud();
+        await syncFromCloud(pendingHashImport);
       }
       if (active) setBooting(false);
     });
@@ -99,7 +140,7 @@ export const App: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [syncFromCloud]);
+  }, [syncFromCloud, pendingHashImport]);
 
   // Keep localStorage cache updated as well
   useEffect(() => {
@@ -113,8 +154,15 @@ export const App: React.FC = () => {
   const handleLoginSuccess = async (loggedInUser: AuthUser) => {
     setUser(loggedInUser);
     if (cloudEnabled) {
-      await syncFromCloud();
+      await syncFromCloud(pendingHashImport);
     }
+  };
+
+  const handleTransferToCloud = () => {
+    const realProjects = projects.filter((p) => !p.id.startsWith('sample_'));
+    const toSend = realProjects.length > 0 ? realProjects : projects;
+    const encoded = encodeProjectsForHash(toSend);
+    window.open(`${CLOUD_URL}/#import=${encoded}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleLogout = async () => {
@@ -313,6 +361,8 @@ export const App: React.FC = () => {
         {view.type === 'projects' && (
           <ProjectsListView
             projects={projects}
+            showTransferToCloud={isLocalhost}
+            onTransferToCloud={handleTransferToCloud}
             onOpenDetails={(projectId) => {
               setAiError(null);
               setView({ type: 'details', projectId });
