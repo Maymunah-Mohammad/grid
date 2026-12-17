@@ -356,7 +356,7 @@ app.delete('/api/projects/:id', requireAuthIfEnabled, async (req, res) => {
 });
 
 // ==================== GEMINI AI HELPERS ====================
-const GEMINI_MODEL_CASCADE = ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.5-flash-lite'];
+const GEMINI_MODEL_CASCADE = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-4-carbon'];
 
 function isTransientOverloadError(err) {
   const msg = String(err?.message || err || '').toLowerCase();
@@ -373,6 +373,17 @@ function isTransientOverloadError(err) {
   );
 }
 
+function isFallbackableModelError(err) {
+  const msg = String(err?.message || err || '').toLowerCase();
+  const status = err?.status || err?.statusCode;
+  return (
+    isTransientOverloadError(err) ||
+    status === 404 ||
+    msg.includes('not_found') ||
+    msg.includes('no longer available')
+  );
+}
+
 async function createInteractionWithFallback(ai, buildParams) {
   let lastErr;
   for (let i = 0; i < GEMINI_MODEL_CASCADE.length; i++) {
@@ -382,8 +393,8 @@ async function createInteractionWithFallback(ai, buildParams) {
       return await ai.interactions.create(params);
     } catch (err) {
       lastErr = err;
-      if (isTransientOverloadError(err) && i < GEMINI_MODEL_CASCADE.length - 1) {
-        console.warn(`[ai] Model ${model} overloaded (503/429), falling back to ${GEMINI_MODEL_CASCADE[i + 1]}...`);
+      if (isFallbackableModelError(err) && i < GEMINI_MODEL_CASCADE.length - 1) {
+        console.warn(`[ai] Model ${model} failed (${err?.status || err?.statusCode || 'err'}), falling back to ${GEMINI_MODEL_CASCADE[i + 1]}...`);
         continue;
       }
       throw err;
