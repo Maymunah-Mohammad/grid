@@ -356,7 +356,9 @@ app.delete('/api/projects/:id', requireAuthIfEnabled, async (req, res) => {
 });
 
 // ==================== GEMINI AI HELPERS ====================
-const GEMINI_MODEL_CASCADE = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-4-carbon'];
+// Fast, cost-efficient primary model with automatic fallback + per-attempt timeout
+const GEMINI_MODEL_CASCADE = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-4-carbon'];
+const GEMINI_ATTEMPT_TIMEOUT_MS = 20000;
 
 function isTransientOverloadError(err) {
   const msg = String(err?.message || err || '').toLowerCase();
@@ -366,6 +368,8 @@ function isTransientOverloadError(err) {
     status === 429 ||
     msg.includes('503') ||
     msg.includes('429') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
     msg.includes('high demand') ||
     msg.includes('overloaded') ||
     msg.includes('unavailable') ||
@@ -384,17 +388,39 @@ function isFallbackableModelError(err) {
   );
 }
 
+function withTimeout(promise, ms, label) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`Timeout after ${ms}ms waiting for ${label}`));
+    }, ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 async function createInteractionWithFallback(ai, buildParams) {
   let lastErr;
   for (let i = 0; i < GEMINI_MODEL_CASCADE.length; i++) {
     const model = GEMINI_MODEL_CASCADE[i];
     try {
       const params = buildParams(model, i > 0);
-      return await ai.interactions.create(params);
+      return await withTimeout(
+        ai.interactions.create(params),
+        GEMINI_ATTEMPT_TIMEOUT_MS,
+        model
+      );
     } catch (err) {
       lastErr = err;
       if (isFallbackableModelError(err) && i < GEMINI_MODEL_CASCADE.length - 1) {
-        console.warn(`[ai] Model ${model} failed (${err?.status || err?.statusCode || 'err'}), falling back to ${GEMINI_MODEL_CASCADE[i + 1]}...`);
+        console.warn(`[ai] Model ${model} failed (${err?.message || err?.status || 'err'}), falling back to ${GEMINI_MODEL_CASCADE[i + 1]}...`);
         continue;
       }
       throw err;
