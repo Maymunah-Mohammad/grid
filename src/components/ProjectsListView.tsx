@@ -1,0 +1,126 @@
+import React from 'react';
+import { ArrowLeft, Check, Plus, Trash2 } from 'lucide-react';
+import { STAGE_LABELS } from '../data/grid27';
+import { analyzeProject } from '../engine/storyEngine';
+import type { GridItemId, Project } from '../types/project';
+import { BalanceGauge } from './BalanceGauge';
+import { StarPlot } from './StarPlot';
+
+interface ProjectsListViewProps {
+  projects: Project[];
+  onOpenDetails: (projectId: string) => void;
+  onToggleQuickStep: (projectId: string, itemId: GridItemId) => void;
+  onDeleteProject: (projectId: string) => void;
+  onCreateNew: () => void;
+}
+
+export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
+  projects,
+  onOpenDetails,
+  onToggleQuickStep,
+  onDeleteProject,
+  onCreateNew,
+}) => {
+  if (projects.length === 0) {
+    return (
+      <div className="empty-state-card">
+        <h2>لا توجد مشاريع بعد</h2>
+        <p>ابدئي بإنشاء أول مشروع وحدّدي نقاط The Grid الـ 27 لترَي المخطط النجمي والميزان والقصة المتوقعة.</p>
+        <button type="button" className="btn-primary" onClick={onCreateNew}>
+          <Plus size={16} />
+          إنشاء مشروع جديد
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="projects-page">
+      <div className="page-intro">
+        <div>
+          <h2 className="page-title">مشاريعي</h2>
+          <p className="page-sub">نظرة سريعة على توازن كل مشروع وخطواته التالية الصح.</p>
+        </div>
+        <button type="button" className="btn-primary" onClick={onCreateNew}>
+          <Plus size={16} />
+          مشروع جديد
+        </button>
+      </div>
+
+      <div className="projects-stack">
+        {projects.map((project) => {
+          const analysis = analyzeProject(project);
+          return (
+            <article key={project.id} className="project-row-card">
+              {/* Zone 1: Name, Idea & Stage */}
+              <div className="proj-zone-info">
+                <div className="proj-meta-top">
+                  <span className="stage-pill">{STAGE_LABELS[project.stage].title}</span>
+                  <span className="checked-count-tag" dir="ltr">
+                    {project.checkedItems.length}/27
+                  </span>
+                </div>
+                <h3 className="proj-name">{project.name}</h3>
+                {project.idea && <p className="proj-idea">{project.idea}</p>}
+              </div>
+
+              {/* Zone 2: Mini Star Plot */}
+              <div className="proj-zone-star">
+                <StarPlot analysis={analysis} size="compact" />
+              </div>
+
+              {/* Zone 3: Mini Balance Gauge */}
+              <div className="proj-zone-gauge">
+                <BalanceGauge analysis={analysis} size="compact" />
+              </div>
+
+              {/* Zone 4: Quick Checks for Right Next Steps */}
+              <div className="proj-zone-steps">
+                <div className="quick-steps-title">الخطوات التالية الصح</div>
+                {analysis.nextSteps.length === 0 ? (
+                  <p className="all-done-note">كل النقاط الأساسية لمرحلتكِ مكتملة!</p>
+                ) : (
+                  <div className="quick-steps-list">
+                    {analysis.nextSteps.slice(0, 3).map((step) => (
+                      <label key={step.itemId} className="quick-step-check">
+                        <input
+                          type="checkbox"
+                          checked={false}
+                          onChange={() => onToggleQuickStep(project.id, step.itemId)}
+                        />
+                        <span className="mini-box">
+                          <Check size={11} strokeWidth={3} />
+                        </span>
+                        <span className="quick-step-text">{step.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                <div className="proj-actions-row">
+                  <button
+                    type="button"
+                    className="btn-details"
+                    onClick={() => onOpenDetails(project.id)}
+                  >
+                    عرض التفاصيل
+                    <ArrowLeft size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-icon-subtle"
+                    onClick={() => onDeleteProject(project.id)}
+                    title="حذف المشروع"
+                    aria-label="حذف المشروع"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
