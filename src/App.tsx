@@ -68,17 +68,93 @@ function decodeProjectsFromHash(): Project[] | null {
   }
 }
 
+function recoverLegacyLocalProjects(): Project[] {
+  const recovered: Project[] = [];
+  const stageMap: Record<string, Project['stage']> = {
+    idea: 'idea',
+    launch: 'idea',
+    below_be: 'below_be',
+    above_be: 'above_be',
+    scale: 'scale',
+    below: 'below_be',
+    at: 'below_be',
+    above: 'above_be',
+  };
+
+  const tryPush = (name: unknown, checkedItems: unknown, stageRaw: unknown, id: string, createdAt?: string) => {
+    if (typeof name !== 'string' || !name.trim()) return;
+    const validChecked = Array.isArray(checkedItems)
+      ? (checkedItems.filter((x) => typeof x === 'string' && x in GRID_ITEMS) as GridItemId[])
+      : [];
+    recovered.push({
+      id,
+      name: name.trim(),
+      idea: '',
+      stage: stageMap[String(stageRaw)] ?? 'idea',
+      checkedItems: validChecked,
+      createdAt: createdAt || new Date().toISOString(),
+    });
+  };
+
+  try {
+    // v3 current & scenarios
+    const v3Cur = localStorage.getItem('the_grid_27_current_v3');
+    if (v3Cur) {
+      const p = JSON.parse(v3Cur);
+      tryPush(p?.projectName, p?.checkedItems, p?.situation?.stage, 'recovered_v3_cur');
+    }
+    const v3Sc = localStorage.getItem('the_grid_27_scenarios_v3');
+    if (v3Sc) {
+      const arr = JSON.parse(v3Sc);
+      if (Array.isArray(arr)) {
+        for (const sc of arr) {
+          tryPush(sc?.name || sc?.state?.projectName, sc?.state?.checkedItems, sc?.state?.situation?.stage, `recovered_${sc?.id || Date.now()}`, sc?.updatedAt);
+        }
+      }
+    }
+    // v2 & v1 saved names
+    for (const key of ['strategy_sim_current_v2', 'strategy_balance_current_v1']) {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (typeof p?.projectName === 'string' && p.projectName.trim() && !p.projectName.includes('حالة:') && !p.projectName.includes('نموذج')) {
+          tryPush(p.projectName, [], p?.breakEven, `recovered_${key}`);
+        }
+      }
+    }
+  } catch {
+    // ignore malformed legacy data
+  }
+
+  return recovered;
+}
+
 function loadLocalProjects(): Project[] {
+  let current: Project[] = [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Project[];
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) current = parsed;
     }
   } catch {
     // ignore storage errors
   }
-  return [];
+
+  const legacy = recoverLegacyLocalProjects();
+  if (legacy.length > 0) {
+    const existingNames = new Set(current.map((p) => p.name.trim()));
+    const merged = [...current];
+    for (const item of legacy) {
+      if (!existingNames.has(item.name.trim())) {
+        merged.unshift(item);
+        existingNames.add(item.name.trim());
+      }
+    }
+    return merged;
+  }
+
+  return current;
 }
 
 export const App: React.FC = () => {
