@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FolderKanban, Grid3X3, Loader2, LogOut, PlusCircle } from 'lucide-react';
+import { FolderKanban, Grid3X3, Loader2, LogOut, PlusCircle, ShoppingBag } from 'lucide-react';
 import { LoginScreen } from './components/LoginScreen';
 import { NewProjectWizard } from './components/NewProjectWizard';
+import { ProductsView } from './components/ProductsView';
 import { ProjectDetailsView } from './components/ProjectDetailsView';
 import { ProjectsListView } from './components/ProjectsListView';
 import { INITIAL_SAMPLE_PROJECTS } from './data/grid27';
@@ -22,7 +23,8 @@ const STORAGE_KEY = 'the_grid_projects_v4';
 type ViewMode =
   | { type: 'projects' }
   | { type: 'new'; editingId?: string }
-  | { type: 'details'; projectId: string };
+  | { type: 'details'; projectId: string }
+  | { type: 'products' };
 
 function loadLocalProjects(): Project[] {
   try {
@@ -275,6 +277,18 @@ export const App: React.FC = () => {
               <span>مشروع جديد</span>
             </button>
 
+            <button
+              type="button"
+              className={`nav-tab ${view.type === 'products' ? 'active' : ''}`}
+              onClick={() => {
+                setView({ type: 'products' });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              <ShoppingBag size={16} />
+              <span>المنتجات</span>
+            </button>
+
             {user && (
               <div className="nav-user-pill" title={user.email}>
                 {user.picture && (
@@ -345,6 +359,8 @@ export const App: React.FC = () => {
             onRunAiReview={() => void triggerAiReviewForProject(activeDetailsProject)}
           />
         )}
+
+        {view.type === 'products' && <ProductsView />}
       </main>
     </div>
   );
