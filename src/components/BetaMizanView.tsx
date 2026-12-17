@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   CreditCard,
   FlaskConical,
-  Loader2,
   Printer,
   RotateCcw,
   ShieldAlert,
@@ -21,10 +20,10 @@ import {
   analyzeMizanBeta,
 } from '../data/mizanBeta24';
 import {
-  runMizanBetaAiReview,
-  type MizanAiReviewResult,
+  runLocalMizanAudit,
+  type MizanAuditResult,
   type MizanItemVerdict,
-} from '../services/mizanAiReview';
+} from '../engine/mizanLocalAudit';
 import { BalanceGauge } from './BalanceGauge';
 
 const BETA_STORAGE_KEY = 'mizan_beta_24_v1';
@@ -33,7 +32,7 @@ interface BetaSavedState {
   projectName: string;
   checkedIds: string[];
   notes: Record<string, string>;
-  aiReview?: MizanAiReviewResult | null;
+  auditResult?: MizanAuditResult | null;
 }
 
 function loadBetaState(defaultName: string): BetaSavedState {
@@ -45,7 +44,7 @@ function loadBetaState(defaultName: string): BetaSavedState {
         projectName: typeof parsed.projectName === 'string' ? parsed.projectName : defaultName,
         checkedIds: Array.isArray(parsed.checkedIds) ? parsed.checkedIds : [],
         notes: parsed.notes && typeof parsed.notes === 'object' ? parsed.notes : {},
-        aiReview: parsed.aiReview ?? null,
+        auditResult: parsed.auditResult ?? null,
       };
     }
   } catch {
@@ -55,7 +54,7 @@ function loadBetaState(defaultName: string): BetaSavedState {
     projectName: defaultName,
     checkedIds: [],
     notes: {},
-    aiReview: null,
+    auditResult: null,
   };
 }
 
@@ -79,8 +78,6 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
   const [state, setState] = useState<BetaSavedState>(() =>
     loadBetaState(defaultProjectName)
   );
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -93,25 +90,25 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
   const checkedSet = useMemo(() => new Set(state.checkedIds), [state.checkedIds]);
 
   const invalidIds = useMemo(() => {
-    if (!state.aiReview) return [];
+    if (!state.auditResult) return [];
     return state.checkedIds.filter(
-      (id) => state.aiReview?.itemReviews[id]?.verdict === 'invalid'
+      (id) => state.auditResult?.itemReviews[id]?.verdict === 'invalid'
     );
-  }, [state.aiReview, state.checkedIds]);
+  }, [state.auditResult, state.checkedIds]);
 
   const reviewCounts = useMemo(() => {
-    if (!state.aiReview) return null;
+    if (!state.auditResult) return null;
     let valid = 0;
     let needsProof = 0;
     let invalid = 0;
     for (const id of state.checkedIds) {
-      const v = state.aiReview.itemReviews[id]?.verdict;
+      const v = state.auditResult.itemReviews[id]?.verdict;
       if (v === 'valid') valid += 1;
       else if (v === 'needs_proof') needsProof += 1;
       else if (v === 'invalid') invalid += 1;
     }
     return { valid, needsProof, invalid };
-  }, [state.aiReview, state.checkedIds]);
+  }, [state.auditResult, state.checkedIds]);
 
   const analysis = useMemo(
     () => analyzeMizanBeta(state.projectName, state.checkedIds, invalidIds),
@@ -124,16 +121,16 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
       const nextChecked = exists
         ? prev.checkedIds.filter((x) => x !== id)
         : [...prev.checkedIds, id];
-      let nextReview = prev.aiReview ?? null;
-      if (exists && nextReview?.itemReviews[id]) {
-        const rest = { ...nextReview.itemReviews };
+      let nextAudit = prev.auditResult ?? null;
+      if (exists && nextAudit?.itemReviews[id]) {
+        const rest = { ...nextAudit.itemReviews };
         delete rest[id];
-        nextReview = { ...nextReview, itemReviews: rest };
+        nextAudit = { ...nextAudit, itemReviews: rest };
       }
       return {
         ...prev,
         checkedIds: nextChecked,
-        aiReview: nextChecked.length === 0 ? null : nextReview,
+        auditResult: nextChecked.length === 0 ? null : nextAudit,
       };
     });
   };
@@ -146,33 +143,22 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
   };
 
   const handleReset = () => {
-    setAiError(null);
     setState((prev) => ({
       ...prev,
       checkedIds: [],
       notes: {},
-      aiReview: null,
+      auditResult: null,
     }));
   };
 
-  const handleRunAiVerification = async () => {
-    if (state.checkedIds.length === 0 || aiLoading) return;
-    setAiError(null);
-    setAiLoading(true);
-    try {
-      const result = await runMizanBetaAiReview({
-        projectName: state.projectName,
-        checkedIds: state.checkedIds,
-        notes: state.notes,
-      });
-      setState((prev) => ({ ...prev, aiReview: result }));
-    } catch (err) {
-      setAiError(
-        err instanceof Error ? err.message : 'تعذر الفحص بـ Gemini AI حالياً.'
-      );
-    } finally {
-      setAiLoading(false);
-    }
+  const handleRunLocalAudit = () => {
+    if (state.checkedIds.length === 0) return;
+    const result = runLocalMizanAudit({
+      projectName: state.projectName,
+      checkedIds: state.checkedIds,
+      notes: state.notes,
+    });
+    setState((prev) => ({ ...prev, auditResult: result }));
   };
 
   const handlePrintReport = () => {
@@ -204,7 +190,7 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
               منهجية «ميزان» للسوق السعودي والخليجي
             </h1>
             <p className="page-sub">
-              مساحة تجريبية مستقلة لاختبار مصفوفة ميزان (٤ محاور × ٦ عناصر = ٢٤ عنصراً) مع فحص الأدلة بـ Gemini AI ومعاينة باقات التسعير.
+              مساحة تجريبية مستقلة لاختبار مصفوفة ميزان (٤ محاور × ٦ عناصر = ٢٤ عنصراً) مع فحص أدلة محلي فوري بدون استهلاك Tokens ومعاينة باقات التسعير.
             </p>
           </div>
         </div>
@@ -256,27 +242,18 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
                 <button
                   type="button"
                   className="btn-ai btn-sm"
-                  disabled={state.checkedIds.length === 0 || aiLoading}
-                  onClick={() => void handleRunAiVerification()}
+                  disabled={state.checkedIds.length === 0}
+                  onClick={handleRunLocalAudit}
                   title={
                     state.checkedIds.length === 0
-                      ? 'حدّدي عنصراً واحداً على الأقل لتفعيل فحص الذكاء الاصطناعي'
-                      : 'فحص أسبابكِ وأدلتكِ بواسطة Gemini AI'
+                      ? 'حدّدي عنصراً واحداً على الأقل لتفعيل الفحص المحلي'
+                      : 'فحص فوري للأدلة والمبرّرات بدون استهلاك أي Tokens'
                   }
                 >
-                  {aiLoading ? (
-                    <>
-                      <Loader2 size={15} className="spin" aria-hidden="true" />
-                      جارٍ فحص الأدلة بـ Gemini...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={15} aria-hidden="true" />
-                      {state.aiReview
-                        ? 'إعادة فحص الأدلة بـ Gemini AI'
-                        : 'فحص الأدلة والمبرّرات بـ Gemini AI'}
-                    </>
-                  )}
+                  <Sparkles size={15} aria-hidden="true" />
+                  {state.auditResult
+                    ? 'تحديث الفحص والتقرير (0 Tokens)'
+                    : 'فحص الأدلة وإصدار التقرير (مجاني · 0 Tokens)'}
                 </button>
 
                 <button
@@ -299,30 +276,6 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
                 )}
               </div>
             </div>
-
-            {/* AI Loading & Error Banners */}
-            {aiLoading && (
-              <div className="ai-status-banner loading" role="status" aria-live="polite">
-                <Loader2 size={16} className="spin" aria-hidden="true" />
-                <span>
-                  يقرأ Gemini AI أسبابكِ وأدلتكِ في عناصر السوق والجدوى والامتثال والتشغيل ويُعدّ التقرير التنفيذي...
-                </span>
-              </div>
-            )}
-
-            {aiError && !aiLoading && (
-              <div className="ai-status-banner error" role="alert">
-                <XCircle size={16} aria-hidden="true" />
-                <span>{aiError}</span>
-                <button
-                  type="button"
-                  className="link-inline-btn"
-                  onClick={() => void handleRunAiVerification()}
-                >
-                  إعادة المحاولة
-                </button>
-              </div>
-            )}
 
             <div className="beta-metrics-grid">
               <div className="beta-gauge-box">
@@ -393,8 +346,8 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
             </div>
           </section>
 
-          {/* AI Executive Report Panel (when Gemini has reviewed) */}
-          {state.aiReview && (
+          {/* Local Executive Audit Report Panel (0 Tokens, instant, prints cleanly to PDF) */}
+          {state.auditResult && (
             <section
               className="beta-ai-report-card"
               aria-labelledby="beta-ai-report-title"
@@ -402,11 +355,11 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
               <div className="beta-ai-report-head">
                 <div>
                   <span className="beta-ai-tag">
-                    <Sparkles size={13} aria-hidden="true" />
-                    تقرير Gemini AI التنفيذي
+                    <ShieldCheck size={13} aria-hidden="true" />
+                    تقرير الفحص المحلي الذكي · 0 Tokens
                   </span>
                   <h2 id="beta-ai-report-title" className="beta-ai-report-title">
-                    {state.aiReview.executiveTitle}
+                    {state.auditResult.executiveTitle}
                   </h2>
                 </div>
 
@@ -431,20 +384,20 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
               </div>
 
               <div className="beta-ai-paragraphs">
-                {state.aiReview.executiveParagraphs.map((para, idx) => (
+                {state.auditResult.executiveParagraphs.map((para, idx) => (
                   <p key={idx}>{para}</p>
                 ))}
               </div>
 
               <div className="beta-ai-two-col">
-                {state.aiReview.risks.length > 0 && (
+                {state.auditResult.risks.length > 0 && (
                   <div className="beta-ai-subbox risks">
                     <h3>
                       <ShieldAlert size={16} aria-hidden="true" />
                       مخاطر يجب تجنّبها حالياً
                     </h3>
                     <ul>
-                      {state.aiReview.risks.map((risk, idx) => (
+                      {state.auditResult.risks.map((risk, idx) => (
                         <li key={idx}>
                           <strong>{risk.title}:</strong> {risk.reason}
                         </li>
@@ -453,14 +406,14 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
                   </div>
                 )}
 
-                {state.aiReview.nextActions.length > 0 && (
+                {state.auditResult.nextActions.length > 0 && (
                   <div className="beta-ai-subbox actions">
                     <h3>
                       <CheckCircle2 size={16} aria-hidden="true" />
                       الخطوات العملية التالية
                     </h3>
                     <ol>
-                      {state.aiReview.nextActions.map((act, idx) => (
+                      {state.auditResult.nextActions.map((act, idx) => (
                         <li key={idx}>{act}</li>
                       ))}
                     </ol>
@@ -493,7 +446,7 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
                     {pillar.elementIds.map((eid) => {
                       const el = MIZAN_ELEMENTS[eid];
                       const isChecked = checkedSet.has(eid);
-                      const review = isChecked ? state.aiReview?.itemReviews[eid] : undefined;
+                      const review = isChecked ? state.auditResult?.itemReviews[eid] : undefined;
                       const meta = review ? VERDICT_META[review.verdict] : null;
                       return (
                         <div
