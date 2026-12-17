@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowLeft, Check, Plus, Trash2 } from 'lucide-react';
+import React, { useRef } from 'react';
+import { ArrowLeft, Check, Download, Plus, Trash2, Upload } from 'lucide-react';
 import { STAGE_LABELS } from '../data/grid27';
 import { analyzeProject } from '../engine/storyEngine';
 import type { GridItemId, Project } from '../types/project';
@@ -12,6 +12,7 @@ interface ProjectsListViewProps {
   onToggleQuickStep: (projectId: string, itemId: GridItemId) => void;
   onDeleteProject: (projectId: string) => void;
   onCreateNew: () => void;
+  onImportProjects: (imported: Project[]) => void;
 }
 
 export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
@@ -20,16 +21,60 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
   onToggleQuickStep,
   onDeleteProject,
   onCreateNew,
+  onImportProjects,
 }) => {
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const handleExportBackup = () => {
+    const blob = new Blob([JSON.stringify(projects, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'my-grid-projects.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as Project[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        onImportProjects(parsed);
+      }
+    } catch {
+      // ignore invalid file
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   if (projects.length === 0) {
     return (
       <div className="empty-state-card">
         <h2>لا توجد مشاريع بعد</h2>
         <p>ابدئي بإنشاء أول مشروع وحدّدي نقاط The Grid الـ 27 لترَي المخطط النجمي والميزان والقصة المتوقعة.</p>
-        <button type="button" className="btn-primary" onClick={onCreateNew}>
-          <Plus size={16} />
-          إنشاء مشروع جديد
-        </button>
+        <div className="empty-actions">
+          <button type="button" className="btn-primary" onClick={onCreateNew}>
+            <Plus size={16} />
+            إنشاء مشروع جديد
+          </button>
+          <button type="button" className="btn-outline" onClick={() => fileRef.current?.click()}>
+            <Upload size={15} />
+            استيراد مشاريع سابقة
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json"
+            style={{ display: 'none' }}
+            onChange={handleFileChange}
+          />
+        </div>
       </div>
     );
   }
@@ -41,10 +86,37 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
           <h2 className="page-title">مشاريعي</h2>
           <p className="page-sub">نظرة سريعة على توازن كل مشروع وخطواته التالية الصح.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={onCreateNew}>
-          <Plus size={16} />
-          مشروع جديد
-        </button>
+        <div className="page-intro-actions">
+          <button
+            type="button"
+            className="btn-icon-subtle"
+            onClick={handleExportBackup}
+            title="تصدير نسخة احتياطية لمشاريعي"
+            aria-label="تصدير نسخة احتياطية"
+          >
+            <Download size={15} />
+          </button>
+          <button
+            type="button"
+            className="btn-icon-subtle"
+            onClick={() => fileRef.current?.click()}
+            title="استيراد مشاريع من نسخة احتياطية"
+            aria-label="استيراد مشاريع"
+          >
+            <Upload size={15} />
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json"
+            style={{ display: 'none' }}
+            onChange={handleFileChange}
+          />
+          <button type="button" className="btn-primary" onClick={onCreateNew}>
+            <Plus size={16} />
+            مشروع جديد
+          </button>
+        </div>
       </div>
 
       <div className="projects-stack">
