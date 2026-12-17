@@ -3,7 +3,7 @@ import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import type { ProjectAnalysis } from '../types/project';
 
 interface BalanceGaugeProps {
-  analysis: ProjectAnalysis;
+  analysis: Pick<ProjectAnalysis, 'score' | 'verdict' | 'verdictLabel'>;
   size?: 'compact' | 'full';
 }
 
