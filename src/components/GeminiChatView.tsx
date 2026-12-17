@@ -174,7 +174,7 @@ export const GeminiChatView: React.FC<GeminiChatViewProps> = ({
     ];
   }, [activeProject]);
 
-  const sendMessage = async (rawText: string) => {
+  const sendMessage = async (rawText: string, options?: { isRetry?: boolean }) => {
     const text = rawText.trim();
     if (!text || sending) return;
 
@@ -182,31 +182,37 @@ export const GeminiChatView: React.FC<GeminiChatViewProps> = ({
     setLastFailedPrompt(null);
     setInput('');
 
-    const userMsg: ChatMessage = {
-      id: `u_${Date.now()}`,
-      role: 'user',
-      text,
-      createdAt: new Date().toISOString(),
-    };
-
+    const isRetry = Boolean(options?.isRetry);
     const prevMessages = currentThread.messages;
     const prevInteractionId = currentThread.interactionId;
     const targetContext = contextId;
 
-    setThreads((prev) => ({
-      ...prev,
-      [targetContext]: {
-        messages: [...prevMessages, userMsg],
-        interactionId: prevInteractionId,
-      },
-    }));
+    const historyForApi = isRetry
+      ? prevMessages.slice(0, Math.max(0, prevMessages.length - 1))
+      : prevMessages;
+
+    if (!isRetry) {
+      const userMsg: ChatMessage = {
+        id: `u_${Date.now()}`,
+        role: 'user',
+        text,
+        createdAt: new Date().toISOString(),
+      };
+      setThreads((prev) => ({
+        ...prev,
+        [targetContext]: {
+          messages: [...prevMessages, userMsg],
+          interactionId: prevInteractionId,
+        },
+      }));
+    }
     setSending(true);
 
     try {
       const res = await sendGeminiChatMessage({
         message: text,
         previousInteractionId: prevInteractionId,
-        history: prevMessages,
+        history: historyForApi,
         project: activeProject,
       });
 
@@ -218,7 +224,7 @@ export const GeminiChatView: React.FC<GeminiChatViewProps> = ({
       };
 
       setThreads((prev) => {
-        const latest = prev[targetContext] ?? { messages: [...prevMessages, userMsg], interactionId: null };
+        const latest = prev[targetContext] ?? { messages: prevMessages, interactionId: null };
         return {
           ...prev,
           [targetContext]: {
@@ -393,7 +399,7 @@ export const GeminiChatView: React.FC<GeminiChatViewProps> = ({
                 <button
                   type="button"
                   className="link-inline-btn"
-                  onClick={() => void sendMessage(lastFailedPrompt)}
+                  onClick={() => void sendMessage(lastFailedPrompt, { isRetry: true })}
                 >
                   إعادة المحاولة
                 </button>

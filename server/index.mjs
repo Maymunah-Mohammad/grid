@@ -23,7 +23,7 @@ if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
   }
 }
 
-const PORT = Number(process.env.PORT || 3001);
+const PORT = Number(process.env.PORT || 3011);
 const IS_PROD = process.env.NODE_ENV === 'production';
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
@@ -355,6 +355,43 @@ app.delete('/api/projects/:id', requireAuthIfEnabled, async (req, res) => {
   }
 });
 
+// ==================== GEMINI AI HELPERS ====================
+const GEMINI_MODEL_CASCADE = ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.5-flash-lite'];
+
+function isTransientOverloadError(err) {
+  const msg = String(err?.message || err || '').toLowerCase();
+  const status = err?.status || err?.statusCode;
+  return (
+    status === 503 ||
+    status === 429 ||
+    msg.includes('503') ||
+    msg.includes('429') ||
+    msg.includes('high demand') ||
+    msg.includes('overloaded') ||
+    msg.includes('unavailable') ||
+    msg.includes('resource_exhausted')
+  );
+}
+
+async function createInteractionWithFallback(ai, buildParams) {
+  let lastErr;
+  for (let i = 0; i < GEMINI_MODEL_CASCADE.length; i++) {
+    const model = GEMINI_MODEL_CASCADE[i];
+    try {
+      const params = buildParams(model, i > 0);
+      return await ai.interactions.create(params);
+    } catch (err) {
+      lastErr = err;
+      if (isTransientOverloadError(err) && i < GEMINI_MODEL_CASCADE.length - 1) {
+        console.warn(`[ai] Model ${model} overloaded (503/429), falling back to ${GEMINI_MODEL_CASCADE[i + 1]}...`);
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
 // ==================== GEMINI AI REVIEW ENDPOINT ====================
 app.post('/api/analyze-grid', requireAuthIfEnabled, async (req, res) => {
   if (!GEMINI_API_KEY) {
@@ -440,8 +477,8 @@ ${uncheckedListText || 'لا يوجد'}
       required: ['reviews', 'storyTitle', 'storyParagraphs', 'avoidList'],
     };
 
-    const interaction = await ai.interactions.create({
-      model: 'gemini-4-hydrogen',
+    const interaction = await createInteractionWithFallback(ai, (model) => ({
+      model,
       system_instruction: systemInstruction,
       input: userPrompt,
       store: false,
@@ -450,7 +487,7 @@ ${uncheckedListText || 'لا يوجد'}
         mime_type: 'application/json',
         schema: responseSchema,
       },
-    });
+    }));
 
     const rawText = interaction.output_text;
     if (!rawText) {
@@ -531,38 +568,39 @@ ${checkedText}
   try {
     const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
+    const transcript = history
+      .map((m) => `${m.role === 'user' ? 'المستخدمة' : 'Gemini'}: ${String(m.text || '').slice(0, 1200)}`)
+      .join('\n\n');
+    const fallbackInput = transcript
+      ? `ملخص المحادثة السابقة:\n${transcript}\n\nرسالة المستخدمة الجديدة:\n${message}`
+      : message;
+
     let interaction;
     if (previousInteractionId) {
       try {
-        interaction = await ai.interactions.create({
-          model: 'gemini-4-hydrogen',
+        interaction = await createInteractionWithFallback(ai, (model, isFallbackModel) => ({
+          model,
           system_instruction: systemInstruction,
-          input: message,
-          previous_interaction_id: previousInteractionId,
+          input: isFallbackModel ? fallbackInput : message,
+          ...(isFallbackModel ? {} : { previous_interaction_id: previousInteractionId }),
           store: true,
-        });
+        }));
       } catch (chainErr) {
         console.warn('[chat] Falling back from previous_interaction_id:', chainErr?.message || chainErr);
-        const transcript = history
-          .map((m) => `${m.role === 'user' ? 'المستخدمة' : 'Gemini'}: ${String(m.text || '').slice(0, 1200)}`)
-          .join('\n\n');
-        const fallbackInput = transcript
-          ? `ملخص المحادثة السابقة:\n${transcript}\n\nرسالة المستخدمة الجديدة:\n${message}`
-          : message;
-        interaction = await ai.interactions.create({
-          model: 'gemini-4-hydrogen',
+        interaction = await createInteractionWithFallback(ai, (model) => ({
+          model,
           system_instruction: systemInstruction,
           input: fallbackInput,
           store: true,
-        });
+        }));
       }
     } else {
-      interaction = await ai.interactions.create({
-        model: 'gemini-4-hydrogen',
+      interaction = await createInteractionWithFallback(ai, (model) => ({
+        model,
         system_instruction: systemInstruction,
         input: message,
         store: true,
-      });
+      }));
     }
 
     const reply = (interaction.output_text || '').trim();
@@ -576,8 +614,13 @@ ${checkedText}
     });
   } catch (err) {
     console.error('[chat] Gemini chat error:', err);
+    const friendlyMsg = isTransientOverloadError(err)
+      ? 'يوجد ضغط مؤقت على خوادم Gemini حالياً — اضغطي «إعادة المحاولة» بعد لحظات.'
+      : err instanceof Error
+        ? err.message
+        : 'تعذر الاتصال بـ Gemini حالياً.';
     return res.status(500).json({
-      error: err instanceof Error ? err.message : 'تعذر الاتصال بـ Gemini حالياً.',
+      error: friendlyMsg,
     });
   }
 });
