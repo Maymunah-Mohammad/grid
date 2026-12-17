@@ -277,9 +277,12 @@ export interface MizanBetaAnalysis {
 
 export function analyzeMizanBeta(
   projectName: string,
-  checkedIds: string[]
+  checkedIds: string[],
+  invalidIds: string[] = []
 ): MizanBetaAnalysis {
-  const checkedSet = new Set(checkedIds);
+  const invalidSet = new Set(invalidIds);
+  const effectiveIds = checkedIds.filter((id) => !invalidSet.has(id));
+  const checkedSet = new Set(effectiveIds);
   const pillarScores = {} as Record<MizanPillarId, { checked: number; total: number; pct: number }>;
 
   let sumPct = 0;
@@ -304,11 +307,12 @@ export function analyzeMizanBeta(
     }
   }
 
-  if (checkedIds.length === 0) {
+  if (effectiveIds.length === 0) {
+    const allRejected = checkedIds.length > 0 && invalidSet.size > 0;
     return {
       score: 0,
-      label: 'لم يبدأ التقييم',
-      tone: 'empty',
+      label: allRejected ? 'أدلة غير كافية' : 'لم يبدأ التقييم',
+      tone: allRejected ? 'fragile' : 'empty',
       pillarScores,
       weakestPillar: null,
       strongestPillar: null,
@@ -317,7 +321,9 @@ export function analyzeMizanBeta(
         MIZAN_ELEMENTS.f_break_even,
         MIZAN_ELEMENTS.c_licenses,
       ],
-      summaryText: `ابدئي باختيار العناصر المتوفرة فعلياً في «${projectName || 'مشروعكِ'}» من المحاور الأربعة لترَي درجة الاتزان ونقاط الأولوية في السوق المحلي.`,
+      summaryText: allRejected
+        ? `تم استبعاد العناصر التي رأى Gemini AI أن أدلتها غير دقيقة أو غير كافية في «${projectName || 'مشروعكِ'}». راجعي الملاحظات وعدّلي الأدلة أو ألغِ تحديد العناصر غير الجاهزة بعد.`
+        : `ابدئي باختيار العناصر المتوفرة فعلياً في «${projectName || 'مشروعكِ'}» من المحاور الأربعة واكتبي دليلكِ المختصر، ثم اضغطي «فحص الأدلة بـ Gemini AI».`,
     };
   }
 
@@ -358,9 +364,9 @@ export function analyzeMizanBeta(
   if (weakestPillar && strongestPillar && maxPct - minPct >= 30) {
     summaryText = `مشروع «${name}» يظهر تقدّماً جيداً في محور «${strongestPillar.titleAr}» (${pillarScores[strongestPillar.id].pct}%)، لكن هناك فجوة واضحة في «${weakestPillar.titleAr}» (${pillarScores[weakestPillar.id].pct}%). معالجة هذه الفجوة قبل التوسع تحمي المشروع من المفاجآت.`;
   } else if (score >= 72) {
-    summaryText = `توازن مشروع «${name}» قوي ومتماسك عبر المحاور الأربعة (${checkedIds.length}/24 عنصراً). المرحلة القادمة هي تثبيت الأرقام الشهرية والاستعداد للتوسع المنضبط.`;
+    summaryText = `توازن مشروع «${name}» قوي ومتماسك عبر المحاور الأربعة (${effectiveIds.length}/24 عنصراً موثّقاً). المرحلة القادمة هي تثبيت الأرقام الشهرية والاستعداد للتوسع المنضبط.`;
   } else {
-    summaryText = `مشروع «${name}» غطّى ${checkedIds.length} من 24 عنصراً في مصفوفة ميزان. الأولوية الحالية هي إغلاق العناصر التأسيسية في السوق والجدوى والامتثال قبل رفع التكاليف الثابتة.`;
+    summaryText = `مشروع «${name}» غطّى ${effectiveIds.length} من 24 عنصراً في مصفوفة ميزان. الأولوية الحالية هي إغلاق العناصر التأسيسية في السوق والجدوى والامتثال قبل رفع التكاليف الثابتة.`;
   }
 
   return {
