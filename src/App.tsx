@@ -16,7 +16,7 @@ import { NewProjectWizard } from './components/NewProjectWizard';
 import { ProductsView } from './components/ProductsView';
 import { ProjectDetailsView } from './components/ProjectDetailsView';
 import { ProjectsListView } from './components/ProjectsListView';
-import { GRID_ITEMS, INITIAL_SAMPLE_PROJECTS } from './data/grid27';
+import { GRID_ITEMS, INITIAL_SAMPLE_PROJECTS, PILATES_STUDIO_PROJECT } from './data/grid27';
 import {
   deleteCloudProject,
   fetchCloudProjects,
@@ -30,6 +30,7 @@ import { runGeminiReview } from './services/geminiReview';
 import type { GridItemId, Project } from './types/project';
 
 const STORAGE_KEY = 'the_grid_projects_v4';
+const PILATES_SEED_FLAG = 'the_grid_seeded_pilates_v1';
 const CLOUD_URL = 'https://grid-production-8bce75cc.up.railway.app';
 
 type ViewMode =
@@ -160,7 +161,21 @@ function loadLocalProjects(): Project[] {
 export const App: React.FC = () => {
   const [projects, setProjects] = useState<Project[]>(() => {
     const local = loadLocalProjects();
-    return local.length > 0 ? local : INITIAL_SAMPLE_PROJECTS;
+    let list = local.length > 0 ? local : [...INITIAL_SAMPLE_PROJECTS];
+    try {
+      if (!localStorage.getItem(PILATES_SEED_FLAG)) {
+        const hasPilates = list.some(
+          (p) => p.id === PILATES_STUDIO_PROJECT.id || p.name.includes('بيلاتس')
+        );
+        if (!hasPilates) {
+          list = [PILATES_STUDIO_PROJECT, ...list];
+        }
+        localStorage.setItem(PILATES_SEED_FLAG, '1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return list;
   });
   const [view, setView] = useState<ViewMode>({ type: 'projects' });
 

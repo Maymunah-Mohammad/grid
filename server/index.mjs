@@ -66,7 +66,43 @@ async function initDatabase() {
       );
       CREATE INDEX IF NOT EXISTS idx_grid_projects_owner
         ON grid_projects (owner_email, updated_at DESC);
+      CREATE TABLE IF NOT EXISTS grid_seeds (
+        seed_key TEXT PRIMARY KEY,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
+
+    // One-time seed for the user's Pilates Studio project in cloud PostgreSQL
+    const primaryOwner = ALLOWED_EMAILS[0];
+    if (primaryOwner) {
+      const seedRes = await pool.query(
+        'SELECT 1 FROM grid_seeds WHERE seed_key = $1',
+        ['pilates_studio_v1']
+      );
+      if (seedRes.rowCount === 0) {
+        const pilatesProject = {
+          id: 'proj_pilates_studio',
+          name: 'استديو البيلاتس',
+          idea: 'استديو بيلاتس متخصص — جاهز لاختيار نقاط The Grid الـ 27 وتقييم توازن الاستراتيجية.',
+          stage: 'idea',
+          checkedItems: [],
+          reasons: {},
+          createdAt: '2026-12-17T11:30:00.000Z',
+        };
+        await pool.query(
+          `INSERT INTO grid_projects (id, owner_email, data, updated_at)
+           VALUES ($1, $2, $3::jsonb, NOW())
+           ON CONFLICT (id) DO NOTHING`,
+          [pilatesProject.id, primaryOwner, JSON.stringify(pilatesProject)]
+        );
+        await pool.query(
+          `INSERT INTO grid_seeds (seed_key) VALUES ($1) ON CONFLICT DO NOTHING`,
+          ['pilates_studio_v1']
+        );
+        console.log('[db] Seeded initial project "استديو البيلاتس" for primary owner.');
+      }
+    }
+
     dbReady = true;
     console.log('[db] PostgreSQL connected and grid_projects table ready.');
   } catch (err) {

@@ -349,6 +349,16 @@ export const ALL_GRID_ITEMS: GridItemId[] = GRID_BOX_ORDER.flatMap(
   (b) => GRID_BOXES[b].itemIds
 );
 
+export const PILATES_STUDIO_PROJECT: Project = {
+  id: 'proj_pilates_studio',
+  name: 'استديو البيلاتس',
+  idea: 'استديو بيلاتس متخصص — جاهز لاختيار نقاط The Grid الـ 27 وتقييم توازن الاستراتيجية.',
+  stage: 'idea',
+  checkedItems: [],
+  reasons: {},
+  createdAt: '2026-12-17T11:30:00.000Z',
+};
+
 export const INITIAL_SAMPLE_PROJECTS: Project[] = [
   {
     id: 'sample_1',
