@@ -1,11 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FolderKanban, Grid3X3, Loader2, LogOut, PlusCircle, ShoppingBag } from 'lucide-react';
+import {
+  FolderKanban,
+  Grid3X3,
+  HelpCircle,
+  Loader2,
+  LogOut,
+  PlusCircle,
+  ShoppingBag,
+  Undo2,
+} from 'lucide-react';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { HelpDialog } from './components/HelpDialog';
 import { LoginScreen } from './components/LoginScreen';
 import { NewProjectWizard } from './components/NewProjectWizard';
 import { ProductsView } from './components/ProductsView';
 import { ProjectDetailsView } from './components/ProjectDetailsView';
 import { ProjectsListView } from './components/ProjectsListView';
-import { INITIAL_SAMPLE_PROJECTS } from './data/grid27';
+import { GRID_ITEMS, INITIAL_SAMPLE_PROJECTS } from './data/grid27';
 import {
   deleteCloudProject,
   fetchCloudProjects,
@@ -26,6 +37,12 @@ type ViewMode =
   | { type: 'new'; editingId?: string }
   | { type: 'details'; projectId: string }
   | { type: 'products' };
+
+interface ToastState {
+  message: string;
+  tone?: 'info' | 'error';
+  undoAction?: () => void;
+}
 
 function encodeProjectsForHash(list: Project[]): string {
   const json = JSON.stringify(list);
@@ -84,6 +101,21 @@ export const App: React.FC = () => {
     decodeProjectsFromHash()
   );
 
+  // Jakob Usability safeguards: confirmation dialog, help dialog, live status toast with Undo
+  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const showToast = useCallback((next: ToastState) => {
+    setToast(next);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), toast.undoAction ? 5500 : 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
   const isLocalhost =
     typeof window !== 'undefined' &&
     (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
@@ -96,6 +128,7 @@ export const App: React.FC = () => {
           await importCloudProjects(toPush);
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
           setPendingHashImport(null);
+          showToast({ message: `تم نقل ${toPush.length} مشروع إلى حسابكِ السحابي بنجاح.` });
         }
 
         const data = await fetchCloudProjects();
@@ -115,7 +148,7 @@ export const App: React.FC = () => {
         // keep local state if fetch fails
       }
     },
-    []
+    [showToast]
   );
 
   useEffect(() => {
@@ -142,7 +175,6 @@ export const App: React.FC = () => {
     };
   }, [syncFromCloud, pendingHashImport]);
 
-  // Keep localStorage cache updated as well
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
@@ -183,6 +215,7 @@ export const App: React.FC = () => {
       if (cloudEnabled) {
         void saveCloudProject(updatedProject);
       }
+      showToast({ message: 'اكتملت مراجعة الذكاء الاصطناعي وتم تحديث القصة والميزان.' });
     } catch (err: unknown) {
       setAiError(err instanceof Error ? err.message : 'تعذر الاتصال بـ Gemini AI');
     } finally {
@@ -203,55 +236,100 @@ export const App: React.FC = () => {
     setAiError(null);
     setView({ type: 'details', projectId: project.id });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast({
+      message: cloudEnabled
+        ? `تم حفظ «${project.name}» في السحابة بنجاح.`
+        : `تم حفظ «${project.name}» بنجاح.`,
+    });
 
     if (shouldTriggerAi) {
       void triggerAiReviewForProject(project);
     }
   };
 
-  const handleToggleItemOnProject = (projectId: string, itemId: GridItemId) => {
-    let updatedToSync: Project | null = null;
-    setProjects((prev) =>
-      prev.map((p) => {
-        if (p.id !== projectId) return p;
-        const exists = p.checkedItems.includes(itemId);
-        const nextChecked = exists
-          ? p.checkedItems.filter((x) => x !== itemId)
-          : [...p.checkedItems, itemId];
-        const nextAiReview = p.aiReview
-          ? {
-              ...p.aiReview,
-              itemReviews: Object.fromEntries(
-                Object.entries(p.aiReview.itemReviews).filter(([k]) => k !== itemId)
-              ),
-            }
-          : null;
-        updatedToSync = {
-          ...p,
-          checkedItems: nextChecked,
-          aiReview: nextAiReview,
-        };
-        return updatedToSync;
-      })
-    );
-    if (cloudEnabled && updatedToSync) {
-      void saveCloudProject(updatedToSync);
+  const handleToggleItemOnProject = (
+    projectId: string,
+    itemId: GridItemId,
+    withUndoToast = false
+  ) => {
+    const previousProject = projects.find((p) => p.id === projectId);
+    if (!previousProject) return;
+
+    const exists = previousProject.checkedItems.includes(itemId);
+    const wasAdded = !exists;
+    const nextChecked = exists
+      ? previousProject.checkedItems.filter((x) => x !== itemId)
+      : [...previousProject.checkedItems, itemId];
+    const nextAiReview = previousProject.aiReview
+      ? {
+          ...previousProject.aiReview,
+          itemReviews: Object.fromEntries(
+            Object.entries(previousProject.aiReview.itemReviews).filter(([k]) => k !== itemId)
+          ),
+        }
+      : null;
+
+    const updatedProject: Project = {
+      ...previousProject,
+      checkedItems: nextChecked,
+      aiReview: nextAiReview,
+    };
+
+    setProjects((prev) => prev.map((p) => (p.id === projectId ? updatedProject : p)));
+
+    if (cloudEnabled) {
+      void saveCloudProject(updatedProject);
+    }
+
+    if (withUndoToast) {
+      const itemTitle = GRID_ITEMS[itemId]?.titleAr ?? '';
+      showToast({
+        message: wasAdded
+          ? `تمت إضافة «${itemTitle}» إلى مشروع «${previousProject.name}».`
+          : `تمت إزالة «${itemTitle}» من مشروع «${previousProject.name}».`,
+        undoAction: () => {
+          setProjects((prev) =>
+            prev.map((p) => (p.id === projectId ? previousProject : p))
+          );
+          if (cloudEnabled) {
+            void saveCloudProject(previousProject);
+          }
+          setToast(null);
+        },
+      });
     }
   };
 
-  const handleDeleteProject = (projectId: string) => {
-    setProjects((prev) => prev.filter((p) => p.id !== projectId));
+  const confirmDeleteProject = () => {
+    if (!projectToDelete) return;
+    const deleted = projectToDelete;
+    setProjects((prev) => prev.filter((p) => p.id !== deleted.id));
     if (cloudEnabled) {
-      void deleteCloudProject(projectId);
+      void deleteCloudProject(deleted.id);
     }
-    if (view.type === 'details' && view.projectId === projectId) {
+    if (view.type === 'details' && view.projectId === deleted.id) {
       setView({ type: 'projects' });
     }
+    setProjectToDelete(null);
+
+    showToast({
+      message: `تم حذف مشروع «${deleted.name}».`,
+      undoAction: () => {
+        setProjects((prev) => [deleted, ...prev]);
+        if (cloudEnabled) {
+          void saveCloudProject(deleted);
+        }
+        setToast(null);
+      },
+    });
   };
 
   const handleImportProjects = async (incoming: Project[]) => {
     const valid = incoming.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string');
-    if (valid.length === 0) return;
+    if (valid.length === 0) {
+      showToast({ message: 'لم يتم العثور على مشاريع صالحة داخل الملف.', tone: 'error' });
+      return;
+    }
 
     setProjects((prev) => {
       const map = new Map(prev.map((p) => [p.id, p]));
@@ -262,13 +340,14 @@ export const App: React.FC = () => {
     if (cloudEnabled) {
       await importCloudProjects(valid);
     }
+    showToast({ message: `تم استيراد ${valid.length} مشروع بنجاح.` });
   };
 
   if (booting) {
     return (
-      <div className="login-shell">
+      <div className="login-shell" role="status" aria-live="polite">
         <div className="login-loading">
-          <Loader2 size={22} className="spin" />
+          <Loader2 size={22} className="spin" aria-hidden="true" />
           <span>جارٍ التحميل...</span>
         </div>
       </div>
@@ -289,14 +368,20 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
+      {/* WCAG 2.4.1 Skip Navigation Link */}
+      <a href="#main-content" className="skip-link">
+        تجاوز إلى المحتوى الرئيسي
+      </a>
+
       <header className="navbar">
         <div className="navbar-inner">
           <button
             type="button"
             className="nav-brand"
             onClick={() => setView({ type: 'projects' })}
+            aria-label="العودة إلى الرئيسية — ميزان The Grid"
           >
-            <span className="nav-logo">
+            <span className="nav-logo" aria-hidden="true">
               <Grid3X3 size={18} />
             </span>
             <span className="nav-brand-name">ميزان The Grid</span>
@@ -306,9 +391,10 @@ export const App: React.FC = () => {
             <button
               type="button"
               className={`nav-tab ${view.type === 'projects' || view.type === 'details' ? 'active' : ''}`}
+              aria-current={view.type === 'projects' || view.type === 'details' ? 'page' : undefined}
               onClick={() => setView({ type: 'projects' })}
             >
-              <FolderKanban size={16} />
+              <FolderKanban size={16} aria-hidden="true" />
               <span>المشاريع</span>
               <span className="nav-count">{projects.length}</span>
             </button>
@@ -316,31 +402,48 @@ export const App: React.FC = () => {
             <button
               type="button"
               className={`nav-tab ${view.type === 'new' ? 'active' : ''}`}
+              aria-current={view.type === 'new' ? 'page' : undefined}
               onClick={() => {
                 setView({ type: 'new' });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >
-              <PlusCircle size={16} />
+              <PlusCircle size={16} aria-hidden="true" />
               <span>مشروع جديد</span>
             </button>
 
             <button
               type="button"
               className={`nav-tab ${view.type === 'products' ? 'active' : ''}`}
+              aria-current={view.type === 'products' ? 'page' : undefined}
               onClick={() => {
                 setView({ type: 'products' });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >
-              <ShoppingBag size={16} />
+              <ShoppingBag size={16} aria-hidden="true" />
               <span>المنتجات</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn-icon-subtle nav-help-btn"
+              onClick={() => setHelpOpen(true)}
+              title="كيف تستخدمين التطبيق؟"
+              aria-label="مساعدة — كيف تستخدمين ميزان The Grid"
+            >
+              <HelpCircle size={17} aria-hidden="true" />
             </button>
 
             {user && (
               <div className="nav-user-pill" title={user.email}>
                 {user.picture && (
-                  <img src={user.picture} alt={user.name} className="nav-avatar" referrerPolicy="no-referrer" />
+                  <img
+                    src={user.picture}
+                    alt={`صورة ${user.name}`}
+                    className="nav-avatar"
+                    referrerPolicy="no-referrer"
+                  />
                 )}
                 <button
                   type="button"
@@ -349,7 +452,7 @@ export const App: React.FC = () => {
                   title="تسجيل الخروج"
                   aria-label="تسجيل الخروج"
                 >
-                  <LogOut size={15} />
+                  <LogOut size={15} aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -357,7 +460,7 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      <main className="page-container">
+      <main id="main-content" tabIndex={-1} className="page-container">
         {view.type === 'projects' && (
           <ProjectsListView
             projects={projects}
@@ -368,13 +471,16 @@ export const App: React.FC = () => {
               setView({ type: 'details', projectId });
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onToggleQuickStep={handleToggleItemOnProject}
-            onDeleteProject={handleDeleteProject}
+            onToggleQuickStep={(projectId, itemId) =>
+              handleToggleItemOnProject(projectId, itemId, true)
+            }
+            onRequestDeleteProject={(proj) => setProjectToDelete(proj)}
             onCreateNew={() => {
               setView({ type: 'new' });
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onImportProjects={(list) => void handleImportProjects(list)}
+            onImportError={(msg) => showToast({ message: msg, tone: 'error' })}
           />
         )}
 
@@ -404,7 +510,7 @@ export const App: React.FC = () => {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onToggleItem={(itemId) =>
-              handleToggleItemOnProject(activeDetailsProject.id, itemId)
+              handleToggleItemOnProject(activeDetailsProject.id, itemId, true)
             }
             onRunAiReview={() => void triggerAiReviewForProject(activeDetailsProject)}
           />
@@ -412,6 +518,38 @@ export const App: React.FC = () => {
 
         {view.type === 'products' && <ProductsView />}
       </main>
+
+      {projectToDelete && (
+        <ConfirmDialog
+          title={`حذف مشروع «${projectToDelete.name}»؟`}
+          message="سيتم إزالة هذا المشروع من قائمتكِ (ويمكنكِ التراجع مباشرةً من شريط الإشعار بعد الحذف)."
+          confirmLabel="نعم، احذف المشروع"
+          onConfirm={confirmDeleteProject}
+          onCancel={() => setProjectToDelete(null)}
+        />
+      )}
+
+      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+
+      {/* Accessible Live Status Region + Undo (Jakob's Heuristic #1 & #3 + WCAG 4.1.3) */}
+      <div
+        className="toast-region"
+        role={toast?.tone === 'error' ? 'alert' : 'status'}
+        aria-live={toast?.tone === 'error' ? 'assertive' : 'polite'}
+        aria-atomic="true"
+      >
+        {toast && (
+          <div className={`toast-bar ${toast.tone === 'error' ? 'error' : ''}`}>
+            <span>{toast.message}</span>
+            {toast.undoAction && (
+              <button type="button" className="toast-undo-btn" onClick={toast.undoAction}>
+                <Undo2 size={14} aria-hidden="true" />
+                تراجع
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

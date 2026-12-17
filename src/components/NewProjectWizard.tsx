@@ -22,12 +22,24 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
   const [name, setName] = useState(editingProject?.name ?? '');
   const [idea, setIdea] = useState(editingProject?.idea ?? '');
   const [stage, setStage] = useState<ProjectStage>(editingProject?.stage ?? 'idea');
+  const [nameError, setNameError] = useState(false);
   const [checkedItems, setCheckedItems] = useState<GridItemId[]>(
     editingProject?.checkedItems ?? []
   );
   const [reasons, setReasons] = useState<Partial<Record<GridItemId, string>>>(
     editingProject?.reasons ?? {}
   );
+
+  const handleNextStep = () => {
+    if (!name.trim()) {
+      setNameError(true);
+      document.getElementById('new-proj-name')?.focus();
+      return;
+    }
+    setNameError(false);
+    setStep(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const toggleItem = (id: GridItemId) => {
     setCheckedItems((prev) =>
@@ -85,23 +97,42 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
 
       {/* STEP 1 */}
       {step === 1 && (
-        <section className="wizard-card-narrow">
-          <h2 className="wizard-title">عرّفيني بمشروعكِ</h2>
+        <section className="wizard-card-narrow" aria-labelledby="wizard-step1-title">
+          <h1 id="wizard-step1-title" className="wizard-title">
+            عرّفيني بمشروعكِ
+          </h1>
           <p className="wizard-sub">
-            أسئلة بسيطة لتخصيص التحليل والقصة المتوقعة لمشروعكِ.
+            الخطوة ١ من ٢ — أسئلة بسيطة لتخصيص التحليل والقصة المتوقعة لمشروعكِ.
           </p>
 
           <div className="form-field">
-            <label htmlFor="new-proj-name">اسم المشروع</label>
+            <label htmlFor="new-proj-name">
+              اسم المشروع <span className="req-star" aria-hidden="true">*</span>
+            </label>
             <input
               id="new-proj-name"
               type="text"
-              className="input-clean"
+              className={`input-clean ${nameError ? 'input-error' : ''}`}
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="مثال: متجر عطور، منصة تدريب، استوديو تصميم..."
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError && e.target.value.trim()) setNameError(false);
+              }}
+              aria-required="true"
+              aria-invalid={nameError}
+              aria-describedby={nameError ? 'proj-name-error' : 'proj-name-hint'}
+              placeholder="مثال: استديو بيلاتس، متجر عطور، منصة تدريب..."
               autoFocus
             />
+            {nameError ? (
+              <span id="proj-name-error" className="field-error" role="alert">
+                يرجى كتابة اسم المشروع أولاً للانتقال إلى الخطوة التالية.
+              </span>
+            ) : (
+              <span id="proj-name-hint" className="field-hint">
+                سيظهر هذا الاسم في قائمة مشاريعكِ وداخل القصة التحليلية.
+              </span>
+            )}
           </div>
 
           <div className="form-field">
@@ -116,13 +147,15 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
             />
           </div>
 
-          <div className="form-field">
-            <label>المرحلة الحالية للمشروع</label>
-            <div className="stage-pills-grid">
+          <fieldset className="form-fieldset">
+            <legend>المرحلة الحالية للمشروع</legend>
+            <div className="stage-pills-grid" role="radiogroup" aria-label="المرحلة الحالية للمشروع">
               {STAGES.map((st) => (
                 <button
                   key={st}
                   type="button"
+                  role="radio"
+                  aria-checked={stage === st}
                   className={`stage-option ${stage === st ? 'active' : ''}`}
                   onClick={() => setStage(st)}
                 >
@@ -131,20 +164,15 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
 
           <div className="wizard-footer">
             <button type="button" className="btn-ghost" onClick={onCancel}>
               إلغاء
             </button>
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={!name.trim()}
-              onClick={() => setStep(2)}
-            >
+            <button type="button" className="btn-primary" onClick={handleNextStep}>
               التالي: الـ 27 نقطة
-              <ArrowLeft size={16} />
+              <ArrowLeft size={16} aria-hidden="true" />
             </button>
           </div>
         </section>
@@ -152,17 +180,17 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
 
       {/* STEP 2 */}
       {step === 2 && (
-        <section className="wizard-grid-wrap">
+        <section className="wizard-grid-wrap" aria-labelledby="wizard-step2-title">
           <div className="wizard-grid-head">
             <div>
-              <h2 className="wizard-title">
+              <h1 id="wizard-step2-title" className="wizard-title">
                 حدّدي النقاط المتحققة حالياً في «{name.trim() || 'مشروعكِ'}»
-              </h2>
+              </h1>
               <p className="wizard-sub">
-                عند وضع ✓ على أي نقطة، اكتبي بسطر واحد وش اللي يخليكِ متأكدة إنها متحققة — وسيراجع الذكاء الاصطناعي صحة كل Check.
+                الخطوة ٢ من ٢ — عند وضع ✓ على أي نقطة، اكتبي بسطر واحد الدليل أو السبب، وسيراجع الذكاء الاصطناعي صحته.
               </p>
             </div>
-            <span className="counter-badge" dir="ltr">
+            <span className="counter-badge" dir="ltr" aria-live="polite">
               {checkedItems.length} / 27
             </span>
           </div>

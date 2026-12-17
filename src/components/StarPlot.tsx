@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { GRID_BOXES, GRID_BOX_ORDER } from '../data/grid27';
 import type { GridBoxId, ProjectAnalysis } from '../types/project';
 
@@ -33,6 +33,9 @@ function buildPolygon(
 }
 
 export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) => {
+  const titleId = useId();
+  const descId = useId();
+
   const isCompact = size === 'compact';
   const viewSize = isCompact ? 256 : 380;
   const center = viewSize / 2;
@@ -40,17 +43,22 @@ export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) =
   const labelRadius = isCompact ? 98 : 144;
   const rings = [33, 67, 100];
 
+  // WCAG AA compliant semantic strokes
   const tone =
     analysis.verdict === 'balanced'
-      ? { stroke: '#1D7A5F', fill: 'rgba(29, 122, 95, 0.22)' }
+      ? { stroke: '#15614A', fill: 'rgba(21, 97, 74, 0.22)' }
       : analysis.verdict === 'good'
-        ? { stroke: '#2563EB', fill: 'rgba(37, 99, 235, 0.18)' }
+        ? { stroke: '#1D4ED8', fill: 'rgba(29, 78, 216, 0.18)' }
         : analysis.verdict === 'medium'
-          ? { stroke: '#C9821E', fill: 'rgba(201, 130, 30, 0.20)' }
-          : { stroke: '#C23B3B', fill: 'rgba(194, 59, 59, 0.20)' };
+          ? { stroke: '#94540A', fill: 'rgba(148, 84, 10, 0.20)' }
+          : { stroke: '#A62626', fill: 'rgba(166, 38, 38, 0.20)' };
 
   const actualPts = buildPolygon(analysis.boxScores, center, maxRadius);
   const idealPts = buildPolygon(analysis.idealBoxScores, center, maxRadius);
+
+  const srDescription = GRID_BOX_ORDER.map(
+    (id) => `${GRID_BOXES[id].titleAr}: ${analysis.boxScores[id]}%`
+  ).join('، ');
 
   return (
     <div className={`star-wrap ${size}`}>
@@ -58,8 +66,12 @@ export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) =
         viewBox={`0 0 ${viewSize} ${viewSize}`}
         className={`star-svg ${size}`}
         role="img"
-        aria-label="المخطط النجمي لمصفوفة The Grid"
+        aria-label={`المخطط النجمي لمصفوفة The Grid — ${srDescription}`}
+        aria-labelledby={`${titleId} ${descId}`}
       >
+        <title id={titleId}>المخطط النجمي لمصفوفة The Grid</title>
+        <desc id={descId}>{srDescription}</desc>
+
         {rings.map((ring) => {
           const r = (ring / 100) * maxRadius;
           const pts = GRID_BOX_ORDER.map((_, idx) => {
@@ -71,9 +83,9 @@ export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) =
             <polygon
               key={ring}
               points={pts}
-              fill={ring === 100 ? 'rgba(247, 245, 240, 0.6)' : 'none'}
-              stroke={ring === 67 ? '#D4CCC0' : '#E8E2D9'}
-              strokeWidth={ring === 100 ? 1.1 : 0.85}
+              fill={ring === 100 ? 'rgba(247, 245, 240, 0.65)' : 'none'}
+              stroke={ring === 67 ? '#C4BCB0' : '#DED8CE'}
+              strokeWidth={ring === 100 ? 1.15 : 0.9}
             />
           );
         })}
@@ -88,27 +100,25 @@ export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) =
               y1={center}
               x2={end.x}
               y2={end.y}
-              stroke="#E2DBD0"
-              strokeWidth={0.9}
+              stroke="#D6CFC4"
+              strokeWidth={0.95}
             />
           );
         })}
 
-        {/* Ideal shape dashed */}
         <polygon
           points={idealPts}
-          fill="rgba(30, 58, 95, 0.04)"
+          fill="rgba(30, 58, 95, 0.05)"
           stroke="#1E3A5F"
-          strokeWidth={isCompact ? 1.15 : 1.5}
+          strokeWidth={isCompact ? 1.25 : 1.6}
           strokeDasharray="4 3"
         />
 
-        {/* Actual polygon */}
         <polygon
           points={actualPts}
           fill={tone.fill}
           stroke={tone.stroke}
-          strokeWidth={isCompact ? 2 : 2.4}
+          strokeWidth={isCompact ? 2.1 : 2.5}
           strokeLinejoin="round"
         />
 
@@ -128,7 +138,7 @@ export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) =
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={isCompact ? 3 : 4.2}
+                r={isCompact ? 3.2 : 4.4}
                 fill={tone.stroke}
                 stroke="#FFFFFF"
                 strokeWidth={1.5}
@@ -149,11 +159,11 @@ export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) =
       {!isCompact && (
         <div className="star-legend">
           <span>
-            <i className="swatch solid" style={{ backgroundColor: tone.stroke }} />
+            <i className="swatch solid" style={{ backgroundColor: tone.stroke }} aria-hidden="true" />
             وضعكِ الحالي
           </span>
           <span>
-            <i className="swatch dashed" />
+            <i className="swatch dashed" aria-hidden="true" />
             الشكل المتوازن لمرحلتك
           </span>
         </div>

@@ -12,9 +12,10 @@ interface ProjectsListViewProps {
   onTransferToCloud?: () => void;
   onOpenDetails: (projectId: string) => void;
   onToggleQuickStep: (projectId: string, itemId: GridItemId) => void;
-  onDeleteProject: (projectId: string) => void;
+  onRequestDeleteProject: (project: Project) => void;
   onCreateNew: () => void;
   onImportProjects: (imported: Project[]) => void;
+  onImportError?: (message: string) => void;
 }
 
 export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
@@ -23,9 +24,10 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
   onTransferToCloud,
   onOpenDetails,
   onToggleQuickStep,
-  onDeleteProject,
+  onRequestDeleteProject,
   onCreateNew,
   onImportProjects,
+  onImportError,
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -49,9 +51,11 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
       const parsed = JSON.parse(text) as Project[];
       if (Array.isArray(parsed) && parsed.length > 0) {
         onImportProjects(parsed);
+      } else {
+        onImportError?.('الملف لا يحتوي على مشاريع صالحة للاستيراد.');
       }
     } catch {
-      // ignore invalid file
+      onImportError?.('تعذر قراءة الملف — يرجى اختيار ملف JSON تم تصديره من ميزان The Grid.');
     } finally {
       e.target.value = '';
     }
@@ -60,7 +64,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
   if (projects.length === 0) {
     return (
       <div className="empty-state-card">
-        <h2>لا توجد مشاريع بعد</h2>
+        <h1 className="page-title">لا توجد مشاريع بعد</h1>
         <p>ابدئي بإنشاء أول مشروع وحدّدي نقاط The Grid الـ 27 لترَي المخطط النجمي والميزان والقصة المتوقعة.</p>
         <div className="empty-actions">
           <button type="button" className="btn-primary" onClick={onCreateNew}>
@@ -87,7 +91,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
     <div className="projects-page">
       <div className="page-intro">
         <div>
-          <h2 className="page-title">مشاريعي</h2>
+          <h1 className="page-title">مشاريعي</h1>
           <p className="page-sub">نظرة سريعة على توازن كل مشروع وخطواته التالية الصح.</p>
         </div>
         <div className="page-intro-actions">
@@ -195,11 +199,11 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                   <button
                     type="button"
                     className="btn-icon-subtle"
-                    onClick={() => onDeleteProject(project.id)}
-                    title="حذف المشروع"
-                    aria-label="حذف المشروع"
+                    onClick={() => onRequestDeleteProject(project)}
+                    title={`حذف مشروع ${project.name}`}
+                    aria-label={`حذف مشروع ${project.name}`}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={15} aria-hidden="true" />
                   </button>
                 </div>
               </div>

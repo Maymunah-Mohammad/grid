@@ -63,7 +63,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
             العودة إلى المشاريع
           </button>
           <div className="details-title-row">
-            <h2>{project.name}</h2>
+            <h1 className="details-h1">{project.name}</h1>
             <span className="stage-pill">{STAGE_LABELS[project.stage].title}</span>
             <span className="checked-count-tag" dir="ltr">
               {project.checkedItems.length}/27
@@ -104,8 +104,8 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
 
       {/* Loading or Error Banner */}
       {aiLoading && (
-        <div className="ai-status-banner loading">
-          <Loader2 size={16} className="spin" />
+        <div className="ai-status-banner loading" role="status" aria-live="polite">
+          <Loader2 size={16} className="spin" aria-hidden="true" />
           <span>
             يقرأ Gemini تبريركِ لكل Check ويقيّم صحته ويكتب قصة مخصّصة لمشروع «{project.name}»...
           </span>
@@ -113,9 +113,14 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
       )}
 
       {aiError && !aiLoading && (
-        <div className="ai-status-banner error">
-          <XCircle size={16} />
+        <div className="ai-status-banner error" role="alert">
+          <XCircle size={16} aria-hidden="true" />
           <span>{aiError}</span>
+          {aiReady && (
+            <button type="button" className="link-inline-btn" onClick={onRunAiReview}>
+              إعادة المحاولة
+            </button>
+          )}
         </div>
       )}
 
