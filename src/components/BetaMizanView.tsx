@@ -108,23 +108,30 @@ export const BetaMizanView: React.FC<BetaMizanViewProps> = ({
     <section className="beta-page" aria-labelledby="beta-page-title">
       {/* Top Calm Beta Banner */}
       <div className="beta-header">
-        <div>
-          <div className="beta-badge-row">
-            <span className="beta-pill">
-              <FlaskConical size={13} aria-hidden="true" />
-              نسخة تجريبية · منهجية مستقلة
-            </span>
-            <span className="beta-ip-pill">
-              <ShieldCheck size={13} aria-hidden="true" />
-              جاهزة للتوثيق في SAIP
-            </span>
+        <div className="beta-brand-intro">
+          <img
+            src="/mizan-logo.png"
+            alt="شعار ميزان — تقييم وتوازن المشاريع"
+            className="beta-brand-logo"
+          />
+          <div>
+            <div className="beta-badge-row">
+              <span className="beta-pill">
+                <FlaskConical size={13} aria-hidden="true" />
+                نسخة تجريبية · منهجية مستقلة
+              </span>
+              <span className="beta-ip-pill">
+                <ShieldCheck size={13} aria-hidden="true" />
+                جاهزة للتوثيق في SAIP
+              </span>
+            </div>
+            <h1 id="beta-page-title" className="page-title">
+              منهجية «ميزان» للسوق السعودي والخليجي
+            </h1>
+            <p className="page-sub">
+              مساحة تجريبية مستقلة لاختبار مصفوفة ميزان (٤ محاور × ٦ عناصر = ٢٤ عنصراً) ومعاينة باقات التسعير قبل إطلاقها للجمهور.
+            </p>
           </div>
-          <h1 id="beta-page-title" className="page-title">
-            منهجية «ميزان» للسوق السعودي والخليجي
-          </h1>
-          <p className="page-sub">
-            مساحة تجريبية مستقلة لاختبار مصفوفة ميزان (٤ محاور × ٦ عناصر = ٢٤ عنصراً) ومعاينة باقات التسعير قبل إطلاقها للجمهور.
-          </p>
         </div>
 
         <div className="beta-subtabs" role="tablist" aria-label="أقسام النسخة التجريبية">

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlaskConical,
   FolderKanban,
-  Grid3X3,
   HelpCircle,
   Loader2,
   LogOut,
@@ -475,8 +474,8 @@ export const App: React.FC = () => {
             onClick={() => setView({ type: 'projects' })}
             aria-label="العودة إلى الرئيسية — ميزان The Grid"
           >
-            <span className="nav-logo" aria-hidden="true">
-              <Grid3X3 size={18} />
+            <span className="nav-logo-wrap" aria-hidden="true">
+              <img src="/mizan-mark.png" alt="" className="nav-logo-img" />
             </span>
             <span className="nav-brand-name">ميزان The Grid</span>
           </button>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Grid3X3, Loader2, ShieldAlert } from 'lucide-react';
+import { Loader2, ShieldAlert } from 'lucide-react';
 import { verifyGoogleCredential, type AuthUser } from '../services/cloudApi';
 
 declare global {
@@ -91,10 +91,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ googleClientId, onSucc
   return (
     <div className="login-shell">
       <div className="login-card">
-        <div className="login-logo">
-          <Grid3X3 size={24} />
-        </div>
-        <h1>ميزان The Grid</h1>
+        <img
+          src="/mizan-logo.png"
+          alt="شعار ميزان — تقييم وتوازن المشاريع"
+          className="login-brand-logo"
+        />
+        <h1 className="sr-only">ميزان — تقييم وتوازن المشاريع</h1>
         <p className="login-sub">
           سجّلي دخولكِ بحساب Google لحفظ مشاريعكِ ومراجعاتكِ بأمان والوصول إليها من أي جهاز.
         </p>
