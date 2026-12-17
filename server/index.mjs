@@ -433,8 +433,9 @@ ${uncheckedListText || 'لا يوجد'}
 // ==================== STATIC SPA SERVING (PRODUCTION) ====================
 if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
   app.use(express.static(DIST_DIR));
-  app.get('*', (_req, res) => {
-    res.sendFile(path.join(DIST_DIR, 'index.html'));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+    return res.sendFile(path.join(DIST_DIR, 'index.html'));
   });
 }
 
