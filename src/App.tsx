@@ -5,11 +5,13 @@ import {
   HelpCircle,
   Loader2,
   LogOut,
+  MessageSquare,
   PlusCircle,
   ShoppingBag,
   Undo2,
 } from 'lucide-react';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { GeminiChatView } from './components/GeminiChatView';
 import { HelpDialog } from './components/HelpDialog';
 import { LoginScreen } from './components/LoginScreen';
 import { NewProjectWizard } from './components/NewProjectWizard';
@@ -37,6 +39,7 @@ type ViewMode =
   | { type: 'projects' }
   | { type: 'new'; editingId?: string }
   | { type: 'details'; projectId: string }
+  | { type: 'chat'; projectId?: string }
   | { type: 'products' };
 
 interface ToastState {
@@ -505,6 +508,19 @@ export const App: React.FC = () => {
 
             <button
               type="button"
+              className={`nav-tab ${view.type === 'chat' ? 'active' : ''}`}
+              aria-current={view.type === 'chat' ? 'page' : undefined}
+              onClick={() => {
+                setView({ type: 'chat' });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              <MessageSquare size={16} aria-hidden="true" />
+              <span>محادثة Gemini</span>
+            </button>
+
+            <button
+              type="button"
               className={`nav-tab ${view.type === 'products' ? 'active' : ''}`}
               aria-current={view.type === 'products' ? 'page' : undefined}
               onClick={() => {
@@ -604,7 +620,15 @@ export const App: React.FC = () => {
               handleToggleItemOnProject(activeDetailsProject.id, itemId, true)
             }
             onRunAiReview={() => void triggerAiReviewForProject(activeDetailsProject)}
+            onOpenChat={() => {
+              setView({ type: 'chat', projectId: activeDetailsProject.id });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
+        )}
+
+        {view.type === 'chat' && (
+          <GeminiChatView projects={projects} initialProjectId={view.projectId} />
         )}
 
         {view.type === 'products' && <ProductsView />}

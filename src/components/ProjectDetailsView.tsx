@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Edit3,
   Loader2,
+  MessageSquare,
   ShieldAlert,
   Sparkles,
   XCircle,
@@ -26,6 +27,7 @@ interface ProjectDetailsViewProps {
   onEditChecklist: () => void;
   onToggleItem: (itemId: GridItemId) => void;
   onRunAiReview: () => void;
+  onOpenChat: () => void;
 }
 
 export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
@@ -37,6 +39,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
   onEditChecklist,
   onToggleItem,
   onRunAiReview,
+  onOpenChat,
 }) => {
   const analysis = analyzeProject(project);
   const aiReview = project.aiReview;
@@ -95,8 +98,12 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
               )}
             </button>
           )}
+          <button type="button" className="btn-outline" onClick={onOpenChat}>
+            <MessageSquare size={15} aria-hidden="true" />
+            اسألي Gemini
+          </button>
           <button type="button" className="btn-outline" onClick={onEditChecklist}>
-            <Edit3 size={15} />
+            <Edit3 size={15} aria-hidden="true" />
             تعديل الـ 27 نقطة
           </button>
         </div>
