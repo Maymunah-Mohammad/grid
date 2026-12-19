@@ -265,7 +265,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
             </button>
             <div className="sticky-bar-right">
               <span className="sticky-count">
-                اخترتِ <strong>{checkedItems.length}</strong> من 27 نقطة
+                اخترتِ <strong>{checkedItems.length}</strong> من 30 نقطة
               </span>
               <button type="button" className="btn-primary" onClick={handleFinish}>
                 {aiReady && checkedItems.length > 0 && <Sparkles size={15} />}
