@@ -10,7 +10,9 @@
 .brand-wordmark {
   font-family: 'YearOfArabicFonts', 'IBM Plex Sans Arabic', sans-serif;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1;
+  position: relative;
+  top: -0.09em;
 }
 
 :root {
@@ -113,7 +115,9 @@ textarea {
   font-size: 1.45rem;
   font-weight: 700;
   color: var(--navy);
-  line-height: 1.1;
+  line-height: 1;
+  position: relative;
+  top: -0.26em;
 }
 
 .nav-links {
@@ -3199,11 +3203,15 @@ textarea {
   font-size: 2.35rem;
   font-weight: 700;
   color: var(--navy);
-  line-height: 1.15;
+  line-height: 1.05;
+  margin-top: -0.35rem;
+  margin-bottom: 0.25rem;
 }
 
 .brand-lockup.compact .brand-lockup-name {
   font-size: 1.95rem;
+  margin-top: -0.25rem;
+  margin-bottom: 0.2rem;
 }
 
 .brand-lockup-tag {
