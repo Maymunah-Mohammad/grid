@@ -40,7 +40,7 @@ const STORAGE_KEY = 'the_grid_projects_v4';
 const PILATES_SEED_FLAG = 'the_grid_seeded_pilates_v1';
 const CLOUD_URL = 'https://grid-production-8bce75cc.up.railway.app';
 const FOUNDER_LINKEDIN_URL =
-  'https://www.linkedin.com/search/results/all/?keywords=%D9%85%D9%8A%D9%85%D9%88%D9%86%D8%A9%20%D8%A7%D9%84%D8%AF%D8%BA%D9%8A%D8%AB%D8%B1';
+  'https://www.linkedin.com/in/maymunah-aldeghaither-1a6700201/';
 
 type ViewMode =
   | { type: 'home' }
