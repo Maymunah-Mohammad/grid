@@ -3320,33 +3320,50 @@ textarea {
 }
 
 .footer-founder-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   font-size: 0.82rem;
   color: var(--ink-secondary);
 }
 
-.footer-founder-credit strong {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.footer-linkedin-btn {
+.footer-founder-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.32rem;
-  padding: 0.24rem 0.45rem;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ink-muted);
-  font-size: 0.8rem;
-  font-weight: 500;
+  gap: 0.35rem;
+  color: var(--ink);
   text-decoration: none;
+  padding: 0.18rem 0.35rem;
+  border-radius: 6px;
   transition: color 0.15s ease, background 0.15s ease;
 }
 
-.footer-linkedin-btn:hover {
+.footer-founder-link svg {
+  color: var(--ink-muted);
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+}
+
+.footer-founder-name {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--border-strong);
+  transition: text-decoration-color 0.15s ease;
+}
+
+.footer-founder-link:hover {
   background: var(--surface-tint);
-  color: var(--ink);
+  color: var(--navy);
+}
+
+.footer-founder-link:hover svg {
+  color: var(--navy);
+}
+
+.footer-founder-link:hover .footer-founder-name {
+  text-decoration-color: var(--navy);
 }
 
 .footer-legal-links {
