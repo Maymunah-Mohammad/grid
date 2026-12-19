@@ -32,7 +32,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose }) => {
               <HelpCircle size={18} />
             </span>
             <h2 id="help-dialog-title" className="modal-heading">
-              كيف تستخدمين ميزان؟
+              كيف تستخدمين <span className="brand-wordmark">ميزان</span>؟
             </h2>
           </div>
           <button
@@ -54,7 +54,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose }) => {
             <strong>حدّدي النقاط الـ 30 بصدق:</strong> ضعي ✓ فقط على النقاط المتحققة فعلياً، واكتبي سطراً واحداً عن الدليل أو السبب.
           </li>
           <li>
-            <strong>اقرئي النجمة والميزان والقصة:</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويرسم توازن مشروعكِ عبر محاور ميزان العشرة، ويوضح ما يجب تجنّبه الآن.
+            <strong>اقرئي النجمة والميزان والقصة:</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويرسم توازن مشروعكِ عبر محاور <span className="brand-wordmark">ميزان</span> العشرة، ويوضح ما يجب تجنّبه الآن.
           </li>
         </ol>
 

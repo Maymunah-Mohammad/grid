@@ -88,7 +88,7 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
         </div>
 
         <h1 id="checkout-page-title" className="page-title">
-          أهلاً {user.name} — اختاري باقتكِ للبدء في «ميزان»
+          أهلاً {user.name} — اختاري باقتكِ للبدء في «<span className="brand-wordmark">ميزان</span>»
         </h1>
         <p className="page-sub">
           بمجرد إتمام الدفع تنفتح لكِ فوراً لوحة المشاريع وإضافة مشروع جديد وحفظ سحابي دائم لحسابكِ ({user.email}).

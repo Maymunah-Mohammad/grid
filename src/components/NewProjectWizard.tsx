@@ -92,7 +92,9 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
           }}
         >
           <span className="stepper-num">2</span>
-          <span>الـ 30 نقطة في ميزان</span>
+          <span>
+            الـ 30 نقطة في <span className="brand-wordmark">ميزان</span>
+          </span>
         </button>
       </div>
 
@@ -150,7 +152,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               placeholder="اكتبي كل تفاصيل مشروعكِ بحرية وبدون اختصار: ما الخدمة أو المنتج بالضبط؟ من العميل المستهدف وفي أي مدينة؟ كيف التسعير وما هي التكاليف المتوقعة (إيجار، فريق، تجهيزات)؟ من هم المنافسون؟ وما أكبر تحدٍ أو سؤال يشغل بالكِ حالياً؟ كلما زادت التفاصيل كان تقييم Gemini والقصة المتوقعة أدق بكثير لمشروعكِ..."
             />
             <span id="proj-idea-hint" className="field-hint">
-              لا تترددي في التفصيل — الأرقام، التحديات، والافتراضات الواقعية تساعد «ميزان» و Gemini على تقديم قراءة مخصّصة ودقيقة لمشروعكِ.
+              لا تترددي في التفصيل — الأرقام، التحديات، والافتراضات الواقعية تساعد «<span className="brand-wordmark">ميزان</span>» و Gemini على تقديم قراءة مخصّصة ودقيقة لمشروعكِ.
             </span>
 
             <div id="proj-privacy-note" className="privacy-assurance-box" role="note">

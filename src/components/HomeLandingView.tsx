@@ -119,17 +119,21 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
     <div className="landing-page">
       {/* 1. Calm Editorial Hero */}
       <section className="landing-hero" aria-labelledby="landing-hero-title">
-        <img
-          src="/mizan-logo.png"
-          alt="شعار ميزان — تقييم وتوازن المشاريع"
-          className="landing-hero-logo"
-        />
+        <div className="brand-lockup">
+          <img
+            src="/mizan-mark.png"
+            alt="شعار ميزان"
+            className="brand-lockup-mark"
+          />
+          <span className="brand-lockup-name">ميزان</span>
+          <span className="brand-lockup-tag">تقييم وتوازن المشاريع</span>
+        </div>
         <span className="landing-eyebrow">أداة تشخيص وتوازن المشاريع التجارية</span>
         <h1 id="landing-hero-title" className="landing-title">
           تأكّدي من توازن استراتيجية مشروعكِ قبل أن تتحمّلي تكلفة القرار الخطأ
         </h1>
         <p className="landing-sub">
-          «ميزان» يفحص مشروعكِ عبر 30 معياراً أساسياً في 10 محاور مترابطة، يرسم لكِ المخطط النجمي وميزان التوازن فوراً، ويراجع مبرّراتكِ بالذكاء الاصطناعي ليكشف الفجوات وما يجب تجنّبه الآن.
+          «<span className="brand-wordmark">ميزان</span>» يفحص مشروعكِ عبر 30 معياراً أساسياً في 10 محاور مترابطة، يرسم لكِ المخطط النجمي وميزان التوازن فوراً، ويراجع مبرّراتكِ بالذكاء الاصطناعي ليكشف الفجوات وما يجب تجنّبه الآن.
         </p>
 
         <div className="landing-hero-actions">
@@ -157,7 +161,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
       {/* 2. Key Features */}
       <section className="landing-section" aria-labelledby="features-heading">
         <div className="landing-section-head">
-          <h2 id="features-heading">ليش «ميزان» يفرق معكِ في قرارات المشروع؟</h2>
+          <h2 id="features-heading">
+            ليش «<span className="brand-wordmark">ميزان</span>» يفرق معكِ في قرارات المشروع؟
+          </h2>
           <p>مصمّم بهدوء ووضوح لروّاد ورائدات الأعمال بدون تعقيد أكاديمي أو تشتّت.</p>
         </div>
 
@@ -213,7 +219,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         <div className="landing-section-head">
           <h2 id="examples-heading">الفرق بعينكِ: مثال لمشروع متوازن مقابل مشروع هشّ</h2>
           <p>
-            نفس الأداة — شوفِي كيف يكشف «ميزان» التماسك المالي والاستراتيجي في المثال الأول، وكيف يفضح النزيف الصامت في المثال الثاني.
+            نفس الأداة — شوفِي كيف يكشف «<span className="brand-wordmark">ميزان</span>» التماسك المالي والاستراتيجي في المثال الأول، وكيف يفضح النزيف الصامت في المثال الثاني.
           </p>
         </div>
 
@@ -383,7 +389,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
       >
         <div className="landing-section-head">
           <h2 id="contact-heading">التواصل معنا</h2>
-          <p>عندكِ استفسار عن «ميزان» أو الباقات أو اقتراح لتطوير الأداة؟ ارسلي لنا وسنرد عليكِ قريباً.</p>
+          <p>
+            عندكِ استفسار عن «<span className="brand-wordmark">ميزان</span>» أو الباقات أو اقتراح لتطوير الأداة؟ ارسلي لنا وسنرد عليكِ قريباً.
+          </p>
         </div>
 
         <div className="contact-card">
@@ -393,7 +401,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                 <CheckCircle2 size={20} />
               </span>
               <h3>تم استلام رسالتكِ بنجاح!</h3>
-              <p>شكراً لتواصلكِ مع فريق «ميزان»، سنعود لكِ على بريدكِ الإلكتروني في أقرب وقت.</p>
+              <p>
+                شكراً لتواصلكِ مع فريق «<span className="brand-wordmark">ميزان</span>»، سنعود لكِ على بريدكِ الإلكتروني في أقرب وقت.
+              </p>
               <button
                 type="button"
                 className="btn-outline"

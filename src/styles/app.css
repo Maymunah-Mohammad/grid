@@ -1,3 +1,18 @@
+@font-face {
+  font-family: 'YearOfArabicFonts';
+  src: url('/fonts/YearOfArabicFonts.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.brand-wordmark {
+  font-family: 'YearOfArabicFonts', 'IBM Plex Sans Arabic', sans-serif;
+  font-weight: 700;
+  font-size: 1.08em;
+  line-height: 1.2;
+}
+
 :root {
   --bg: #f8f6f2;
   --surface: #ffffff;
@@ -94,8 +109,11 @@ textarea {
 }
 
 .nav-brand-name {
-  font-size: 1.05rem;
+  font-family: 'YearOfArabicFonts', 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 1.45rem;
   font-weight: 700;
+  color: var(--navy);
+  line-height: 1.1;
 }
 
 .nav-links {
@@ -3154,6 +3172,44 @@ textarea {
   .contact-form-row {
     grid-template-columns: 1fr;
   }
+}
+
+.brand-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.brand-lockup-mark {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.brand-lockup.compact .brand-lockup-mark {
+  width: 64px;
+  height: 64px;
+}
+
+.brand-lockup-name {
+  font-family: 'YearOfArabicFonts', 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.1;
+}
+
+.brand-lockup.compact .brand-lockup-name {
+  font-size: 2.15rem;
+}
+
+.brand-lockup-tag {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
 }
 
 /* Respect Reduced Motion (WCAG 2.3.3) */

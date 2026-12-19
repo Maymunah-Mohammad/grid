@@ -177,7 +177,9 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
         </section>
 
         <section className="clean-card visual-card">
-          <h3 className="card-heading">المخطط النجمي (ميزان)</h3>
+          <h3 className="card-heading">
+            المخطط النجمي (<span className="brand-wordmark">ميزان</span>)
+          </h3>
           <StarPlot analysis={analysis} size="full" />
         </section>
       </div>
@@ -352,7 +354,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
             </span>
             <div>
               <h3 id="tool-feedback-title" className="card-heading-inline">
-                تقييمكِ لأداة «ميزان» بعد مراجعة Gemini
+                تقييمكِ لأداة «<span className="brand-wordmark">ميزان</span>» بعد مراجعة Gemini
               </h3>
               <p className="card-sub">
                 رأيكِ يهمّنا لتطوير دقة التقييم — هل كانت النتيجة مفيدة لكِ؟
@@ -387,7 +389,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                 </button>
               </div>
               <p className="feedback-thanks-msg">
-                شكراً لمشاركتكِ! تم حفظ تقييمكِ بنجاح وسنستفيد منه في تحسين «ميزان».
+                شكراً لمشاركتكِ! تم حفظ تقييمكِ بنجاح وسنستفيد منه في تحسين «<span className="brand-wordmark">ميزان</span>».
               </p>
               {project.toolFeedback.comment && (
                 <p className="feedback-saved-comment">

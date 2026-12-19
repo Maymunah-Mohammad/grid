@@ -158,14 +158,26 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           العودة إلى الرئيسية
         </button>
 
-        <img
-          src="/mizan-logo.png"
-          alt="شعار ميزان — تقييم وتوازن المشاريع"
-          className="login-brand-logo"
-        />
+        <div className="brand-lockup compact">
+          <img
+            src="/mizan-mark.png"
+            alt="شعار ميزان"
+            className="brand-lockup-mark"
+          />
+          <span className="brand-lockup-name">ميزان</span>
+          <span className="brand-lockup-tag">تقييم وتوازن المشاريع</span>
+        </div>
 
         <h1 id="auth-page-title" className="auth-heading">
-          {mode === 'register' ? 'انضم إلى ميزان' : 'تسجيل الدخول إلى ميزان'}
+          {mode === 'register' ? (
+            <>
+              انضم إلى <span className="brand-wordmark">ميزان</span>
+            </>
+          ) : (
+            <>
+              تسجيل الدخول إلى <span className="brand-wordmark">ميزان</span>
+            </>
+          )}
         </h1>
         <p className="auth-sub">
           {mode === 'register'
@@ -320,7 +332,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </>
           ) : (
             <>
-              <span>مستخدمة جديدة في ميزان؟</span>
+              <span>
+                مستخدمة جديدة في <span className="brand-wordmark">ميزان</span>؟
+              </span>
               <button
                 type="button"
                 className="link-inline-btn"
