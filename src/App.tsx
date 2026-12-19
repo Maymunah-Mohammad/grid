@@ -984,7 +984,12 @@ export const App: React.FC = () => {
         />
       )}
 
-      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+      {helpOpen && (
+        <HelpDialog
+          onClose={() => setHelpOpen(false)}
+          onContact={() => navigateToHomeSection('contact')}
+        />
+      )}
 
       {legalTab && (
         <LegalDialog

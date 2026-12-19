@@ -1557,6 +1557,13 @@ textarea {
   margin-top: 1.1rem;
 }
 
+.modal-actions-split {
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--surface-tint);
+}
+
 
 /* ==================== GOOGLE LOGIN & USER PILL ==================== */
 .login-shell {

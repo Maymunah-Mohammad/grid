@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { HelpCircle, X } from 'lucide-react';
+import { HelpCircle, Mail, X } from 'lucide-react';
 
 interface HelpDialogProps {
   onClose: () => void;
+  onContact: () => void;
 }
 
-export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose }) => {
+export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose, onContact }) => {
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -48,19 +49,30 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose }) => {
 
         <ol className="help-steps-list">
           <li>
-            <strong>أنشئي مشروعاً جديداً:</strong> اكتبي اسم المشروع وفكرته ومرحلته الحالية.
+            <strong>أنشئي مشروعاً جديداً :</strong> اكتبي اسم المشروع وفكرته ومرحلته الحالية.
           </li>
           <li>
-            <strong>حدّدي النقاط الـ 30 بصدق:</strong> ضعي ✓ فقط على النقاط المتحققة فعلياً، واكتبي سطراً واحداً عن الدليل أو السبب.
+            <strong>حدّدي النقاط الـ 30 بصدق :</strong> ضعي ✓ فقط على النقاط المتحققة فعلياً، واكتبي سطراً واحداً عن الدليل أو السبب.
           </li>
           <li>
-            <strong>اقرئي النجمة والميزان والقصة:</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويرسم توازن مشروعكِ عبر محاور <span className="brand-wordmark">ميزان</span> العشرة، ويوضح ما يجب تجنّبه الآن.
+            <strong>اقرئي النجمة والميزان والقصة :</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويرسم توازن مشروعكِ عبر محاور <span className="brand-wordmark">ميزان</span> العشرة، ويوضح ما يجب تجنّبه الآن.
           </li>
         </ol>
 
-        <div className="modal-actions">
+        <div className="modal-actions modal-actions-split">
           <button type="button" className="btn-primary" onClick={onClose}>
-            فهمت، لنبدأ
+            حسناً، فهمت
+          </button>
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={() => {
+              onClose();
+              onContact();
+            }}
+          >
+            <Mail size={15} aria-hidden="true" />
+            <span>تواصل</span>
           </button>
         </div>
       </div>
