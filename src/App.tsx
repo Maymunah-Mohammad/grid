@@ -930,6 +930,7 @@ export const App: React.FC = () => {
                 «<span className="brand-wordmark">ميزان</span>» — تطوير:{' '}
                 <strong>ميمونة الدغيثر</strong>
               </span>
+              <span className="footer-legal-dot" aria-hidden="true">·</span>
               <a
                 href={FOUNDER_LINKEDIN_URL}
                 target="_blank"
@@ -938,8 +939,8 @@ export const App: React.FC = () => {
                 aria-label="حساب ميمونة الدغيثر على لينكدإن"
               >
                 <svg
-                  width="15"
-                  height="15"
+                  width="14"
+                  height="14"
                   viewBox="0 0 24 24"
                   fill="currentColor"
                   aria-hidden="true"
