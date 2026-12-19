@@ -12,7 +12,7 @@
   font-weight: 700;
   line-height: 1;
   position: relative;
-  top: -0.11em;
+  top: 0;
 }
 
 :root {
@@ -117,7 +117,7 @@ textarea {
   color: var(--navy);
   line-height: 1;
   position: relative;
-  top: -0.28em;
+  top: -0.54em;
 }
 
 .nav-links {
@@ -3313,7 +3313,7 @@ textarea {
 
 .footer-brand-name {
   font-size: 1.65rem;
-  top: -0.26em;
+  top: -0.54em;
 }
 
 .footer-tagline {
