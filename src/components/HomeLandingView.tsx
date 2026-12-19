@@ -18,7 +18,7 @@ import { StarPlot } from './StarPlot';
 const GOOD_DEMO_PROJECT: Project = {
   id: 'demo_good',
   name: 'منصة حجز وإدارة للعيادات',
-  idea: 'اشتراك شهري يساعد العيادات المتوسطة على تنظيم المواعيد وتقليل غياب المرضى تلقائياً عبر تذكيرات ذكية.',
+  idea: 'اشتراك شهري يساعد العيادات المتوسطة على تنظيم المواعيد وتقليل غياب المرضى بتذكيرات تلقائية.',
   stage: 'above_be',
   checkedItems: [
     'values_beliefs',
@@ -46,8 +46,8 @@ const GOOD_DEMO_PROJECT: Project = {
 
 const BAD_DEMO_PROJECT: Project = {
   id: 'demo_bad',
-  name: 'متجر أزياء يعتمد على الإعلانات فقط',
-  idea: 'متجر إلكتروني يضخ ميزانية إعلانات عالية وخصومات مستمرة لجذب مبيعات سريعة بدون ضبط للتكاليف أو خطة احتفاظ.',
+  name: 'متجر أزياء يعيش على الإعلانات والخصومات',
+  idea: 'متجر إلكتروني يضخ ميزانية إعلانات عالية وخصومات مستمرة لجذب مبيعات سريعة بلا ضبط للتكاليف ولا خطة احتفاظ.',
   stage: 'below_be',
   checkedItems: [
     'brand_appeal',
@@ -91,18 +91,18 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
           alt="شعار ميزان — تقييم وتوازن المشاريع"
           className="landing-hero-logo"
         />
-        <span className="landing-eyebrow">أداة تشخيص وتوازن المشاريع التجارية</span>
+        <span className="landing-eyebrow">أداة تشخيص وتوازن المشاريع</span>
         <h1 id="landing-hero-title" className="landing-title">
-          تأكّدي من توازن استراتيجية مشروعكِ قبل أن تتحمّلي تكلفة القرار الخطأ
+          ازِن قرارات مشروعك قبل أن تدفع ثمنها
         </h1>
         <p className="landing-sub">
-          «ميزان» يفحص مشروعكِ عبر 30 معياراً أساسياً في 10 محاور مترابطة، يرسم لكِ المخطط النجمي وميزان التوازن فوراً، ويراجع مبرّراتكِ بالذكاء الاصطناعي ليكشف الفجوات وما يجب تجنّبه الآن.
+          «ميزان» يفحص مشروعك على 30 معياراً في 10 محاور، ويرسم توازنه بالمخطط النجمي فوراً مع تدقيق ذكي لمبرّراتك يكشف الفجوات وما ينبغي تجنّبه الآن.
         </p>
 
         <div className="landing-hero-actions">
           {isSubscribed ? (
             <button type="button" className="btn-primary btn-lg" onClick={onGoToProjects}>
-              الانتقال إلى مشاريعي
+              اذهب إلى مشاريعي
               <ArrowLeft size={17} aria-hidden="true" />
             </button>
           ) : (
@@ -111,12 +111,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               className="btn-primary btn-lg"
               onClick={() => onJoinClick()}
             >
-              {user ? 'اختيار الباقة وإتمام الاشتراك' : 'انضم الآن'}
+              {user ? 'اختر باقتك للبدء' : 'انضم الآن'}
               <ArrowLeft size={17} aria-hidden="true" />
             </button>
           )}
           <a href="#live-examples" className="btn-outline btn-lg landing-anchor-btn">
-            شاهدي مثالين حيّين
+            شاهد مثالين حيّين
           </a>
         </div>
       </section>
@@ -124,8 +124,8 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
       {/* 2. Key Features */}
       <section className="landing-section" aria-labelledby="features-heading">
         <div className="landing-section-head">
-          <h2 id="features-heading">ليش «ميزان» يفرق معكِ في قرارات المشروع؟</h2>
-          <p>مصمّم بهدوء ووضوح لروّاد ورائدات الأعمال بدون تعقيد أكاديمي أو تشتّت.</p>
+          <h2 id="features-heading">كيف يساعدك «ميزان» على قرارات أوضح؟</h2>
+          <p>مبني لروّاد الأعمال بوضوح وهدوء؛ بلا تعقيد نظري ولا تشتّت.</p>
         </div>
 
         <div className="features-grid">
@@ -133,9 +133,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             <span className="soft-icon navy" aria-hidden="true">
               <Compass size={19} />
             </span>
-            <h3>30 معياراً عبر 10 محاور</h3>
+            <h3>30 معياراً في 10 محاور</h3>
             <p>
-              يغطي احتياجات العميل، المنافسة، المنتج، الإيرادات، القوى التفاوضية، التكاليف، قاعدة العملاء، الميزة، السيولة، والتشغيل والفريق.
+              يغطي احتياجات العميل، المنافسة، المنتج، الإيرادات، قوى السوق، التكاليف، قاعدة العملاء، الميزة، السيولة، والتشغيل والفريق.
             </p>
           </article>
 
@@ -145,7 +145,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             </span>
             <h3>مخطط نجمي وميزان فوري</h3>
             <p>
-              يرسم توازن مشروعكِ الفعلي مقارنةً بما تتطلبه مرحلتكِ الحالية، فتكتشفين أي خلل أو انحياز بنظرة واحدة.
+              يرسم توازن مشروعك الفعلي مقارنةً بمتطلبات مرحلتك، فتكتشف أي خلل أو انحياز بنظرة واحدة.
             </p>
           </article>
 
@@ -155,7 +155,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             </span>
             <h3>تدقيق المبرّرات بالذكاء الاصطناعي</h3>
             <p>
-              لا يكتفي بوضع علامة ✓ — يقرأ سببكِ لكل نقطة، ويستبعد الاختيارات غير الصحيحة من رفع الدرجة حتى تبقى الصورة صادقة.
+              لا يكتفي بعلامة ✓؛ يقرأ دليلك لكل نقطة ويستبعد الاختيارات غير الدقيقة حتى تبقى الصورة صادقة.
             </p>
           </article>
 
@@ -163,9 +163,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             <span className="soft-icon crimson" aria-hidden="true">
               <ShieldCheck size={19} />
             </span>
-            <h3>القصة المتوقعة وما يجب تجنّبه</h3>
+            <h3>القصة المتوقعة وما تتجنّبه الآن</h3>
             <p>
-              يكتب لكِ السيناريو المتوقع بناءً على اختياراتكِ، ويحدّد الخطوات التالية الصح والقرارات الخطرة في مرحلتكِ.
+              يكتب السيناريو المتوقع لمشروعك، ويحدّد الخطوات التالية الصح والقرارات الخطرة في مرحلتك.
             </p>
           </article>
         </div>
@@ -178,9 +178,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         aria-labelledby="examples-heading"
       >
         <div className="landing-section-head">
-          <h2 id="examples-heading">الفرق بعينكِ: مثال لمشروع متوازن مقابل مشروع هشّ</h2>
+          <h2 id="examples-heading">الفرق بعينك: مشروع متوازن مقابل مشروع هشّ</h2>
           <p>
-            نفس الأداة — شوفِي كيف يكشف «ميزان» التماسك المالي والاستراتيجي في المثال الأول، وكيف يفضح النزيف الصامت في المثال الثاني.
+            انظر كيف يكشف «ميزان» التماسك المالي في المثال الأول، وكيف يفضح النزيف الصامت في المثال الثاني.
           </p>
         </div>
 
@@ -236,7 +236,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             <div className="example-takeaway bad">
               <strong>أين الخلل الخفي؟</strong>
               <p>
-                تركيز مفرط على الإعلانات والمظهر وزيادة المبيعات بخصومات مع غياب التسعير الصحي وضبط التكاليف والاحتفاظ والسيولة — النتيجة: طلبات تتزايد بينما الكاش ينزف بصمت!
+                إنفاق عالٍ على الإعلانات والمظهر مع غياب التسعير الصحي وضبط التكاليف والاحتفاظ والسيولة؛ طلبات تتزايد بينما الكاش ينزف بصمت.
               </p>
             </div>
           </article>
@@ -250,8 +250,8 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         aria-labelledby="pricing-heading"
       >
         <div className="landing-section-head">
-          <h2 id="pricing-heading">باقات واضحة وشاملة الضريبة</h2>
-          <p>ابدئي بشهر تجربة لمشروع واحد، أو وفّري 32% مع الباقة السنوية لعدد غير محدود من المشاريع.</p>
+          <h2 id="pricing-heading">باقات واضحة شاملة الضريبة</h2>
+          <p>ابدأ بشهر تجربة لمشروع واحد، أو وفّر 32% مع الباقة السنوية لمشاريع غير محدودة.</p>
         </div>
 
         <div className="pricing-two-grid">
@@ -263,24 +263,24 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               <strong className="plan-price">35</strong>
               <span className="plan-currency">ريال / شهر</span>
             </div>
-            <p className="plan-vat-note">شامل ضريبة القيمة المضافة · لمدة شهر واحد</p>
+            <p className="plan-vat-note">شامل الضريبة · شهر واحد</p>
 
             <ul className="plan-features">
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span><strong>مشروع واحد فقط</strong> داخل حسابكِ</span>
+                <span><strong>مشروع واحد</strong> في حسابك</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>الوصول الكامل للـ 30 معياراً و10 محاور</span>
+                <span>كامل المعايير الـ 30 في 10 محاور</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>المخطط النجمي + ميزان التوازن + القصة المتوقعة</span>
+                <span>المخطط النجمي وميزان التوازن والقصة المتوقعة</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>مراجعة مبرّرات الـ Checks بالذكاء الاصطناعي</span>
+                <span>تدقيق المبرّرات بالذكاء الاصطناعي</span>
               </li>
             </ul>
 
@@ -290,16 +290,16 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               onClick={() => handlePlanCta('monthly_trial')}
             >
               {isSubscribed && user?.plan === 'monthly_trial'
-                ? 'باقتكِ الحالية'
-                : 'ابدئي التجربة بـ 35 ريال'}
+                ? 'باقتك الحالية'
+                : 'ابدأ الشهر بـ 35 ريال'}
             </button>
           </article>
 
           {/* Annual Unlimited */}
           <article className="plan-card featured">
             <div className="plan-top-badges">
-              <span className="plan-tag featured">الأكثر توفيراً</span>
-              <span className="plan-save-pill">وفّري 135 ريال (32%)</span>
+              <span className="plan-tag featured">الأوفر</span>
+              <span className="plan-save-pill">وفّر 135 ريال (32%)</span>
             </div>
             <h3 className="plan-name">الباقة السنوية الكاملة</h3>
             <div className="plan-price-row">
@@ -307,24 +307,24 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               <span className="plan-currency">ريال / سنة</span>
               <span className="plan-old-price">420 ريال</span>
             </div>
-            <p className="plan-vat-note">شامل ضريبة القيمة المضافة (تعادل 23.75 ريال/شهر فقط)</p>
+            <p className="plan-vat-note">شامل الضريبة (تعادل 23.75 ريال شهرياً)</p>
 
             <ul className="plan-features">
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span><strong>عدد غير محدود من المشاريع</strong> والسيناريوهات</span>
+                <span><strong>مشاريع غير محدودة</strong> مع مقارنة السيناريوهات</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>كامل الـ 30 معياراً والمخطط النجمي وميزان التوازن</span>
+                <span>كامل المعايير الـ 30 والمخطط النجمي وميزان التوازن</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>مراجعة مبرّراتكِ وتوليد القصة والمخاطر بالذكاء الاصطناعي</span>
+                <span>تدقيق المبرّرات وتوليد القصة والمخاطر بالذكاء الاصطناعي</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>حفظ سحابي دائم + تصدير واستيراد النسخ الاحتياطية</span>
+                <span>حفظ سحابي دائم وتصدير النسخ الاحتياطية واستيرادها</span>
               </li>
             </ul>
 
@@ -334,8 +334,8 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               onClick={() => handlePlanCta('annual')}
             >
               {isSubscribed && user?.plan === 'annual'
-                ? 'باقتكِ الحالية — الانتقال لمشاريعي'
-                : 'انضم للباقة السنوية بـ 285 ريال'}
+                ? 'باقتك الحالية — اذهب لمشاريعي'
+                : 'اشترك سنوياً بـ 285 ريال'}
               <ArrowLeft size={16} aria-hidden="true" />
             </button>
           </article>

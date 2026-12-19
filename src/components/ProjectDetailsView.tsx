@@ -123,14 +123,14 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
               {aiLoading ? (
                 <>
                   <Loader2 size={15} className="spin" />
-                  جارٍ المراجعة بـ Gemini...
+                  ندقق الاختيارات بـ Gemini…
                 </>
               ) : (
                 <>
                   <Sparkles size={15} />
                   {aiReview
-                    ? 'إعادة المراجعة بالذكاء الاصطناعي'
-                    : 'مراجعة الـ Checks بـ Gemini AI'}
+                    ? 'أعِد التدقيق بالذكاء الاصطناعي'
+                    : 'دقّق الاختيارات بـ Gemini AI'}
                 </>
               )}
             </button>
@@ -147,7 +147,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
         <div className="ai-status-banner loading" role="status" aria-live="polite">
           <Loader2 size={16} className="spin" aria-hidden="true" />
           <span>
-            يقرأ Gemini تبريركِ لكل Check ويقيّم صحته ويكتب قصة مخصّصة لمشروع «{project.name}»...
+            يقرأ Gemini تفاصيل «{project.name}» ومبرّراتك الآن؛ ثوانٍ وتظهر النتيجة…
           </span>
         </div>
       )}
@@ -171,7 +171,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
           <BalanceGauge analysis={analysis} size="full" />
           {invalidCount > 0 && (
             <p className="invalid-excluded-note">
-              تم استبعاد {invalidCount} Check غير صحيح من الميزان والنجمة حتى تتضح الصورة الحقيقية.
+              استُبعدت اختيارات غير دقيقة ({invalidCount}) من الميزان والنجمة حتى تبقى الصورة صادقة.
             </p>
           )}
         </section>
@@ -214,11 +214,11 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
         <section className="clean-card review-card">
           <div className="review-head">
             <div>
-              <h3 className="card-heading">مراجعة صحة الـ Checks وتبريراتكِ</h3>
+              <h3 className="card-heading">تدقيق اختياراتك ومبرّراتك</h3>
               <p className="card-sub">
                 {aiReview
-                  ? `راجَع الذكاء الاصطناعي اختياراتك: ${validCount} صحيح${invalidCount > 0 ? ` · ${invalidCount} غير صحيح` : ''}.`
-                  : 'أضفتِ تبريرات لاختياراتك — اضغطي على «مراجعة الـ Checks بـ Gemini AI» بالأعلى للتأكد من صحتها.'}
+                  ? `نتائج التدقيق: ${validCount} صحيح${invalidCount > 0 ? ` · ${invalidCount} غير دقيق` : ''}.`
+                  : 'كتبت مبرّراتك — اضغط «دقّق الاختيارات بـ Gemini AI» بالأعلى لفحص صحتها.'}
               </p>
             </div>
           </div>
@@ -262,7 +262,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
 
                   {reason && (
                     <p className="review-user-quote">
-                      <span>تبريركِ:</span> «{reason}»
+                      <span>مبرّرك:</span> «{reason}»
                     </p>
                   )}
 
@@ -310,13 +310,13 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
         </section>
 
         <section className="clean-card next-card">
-          <h3 className="card-heading">الخطوات التالية الصح (Checks سريعة)</h3>
+          <h3 className="card-heading">الخطوات التالية الصح</h3>
           <p className="card-sub">
-            ضعي ✓ على أي خطوة أنجزتِها الآن لتتحدث النجمة والميزان تلقائياً.
+            حدّد أي خطوة أنجزتها الآن لتتحدّث النجمة والميزان فوراً.
           </p>
 
           {analysis.nextSteps.length === 0 ? (
-            <p className="all-done-note">كل النقاط الأساسية لمرحلتكِ مكتملة حالياً!</p>
+            <p className="all-done-note">اكتملت كل النقاط الأساسية لمرحلتك!</p>
           ) : (
             <div className="details-next-list">
               {analysis.nextSteps.map((step) => (
@@ -352,10 +352,10 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
             </span>
             <div>
               <h3 id="tool-feedback-title" className="card-heading-inline">
-                تقييمكِ لأداة «ميزان» بعد مراجعة Gemini
+                كيف كانت تجربتك مع «ميزان»؟
               </h3>
               <p className="card-sub">
-                رأيكِ يهمّنا لتطوير دقة التقييم — هل كانت النتيجة مفيدة لكِ؟
+                بعد قراءة تقييم Gemini لمشروعك، شاركنا رأيك لنطوّر الأداة.
               </p>
             </div>
           </div>
@@ -383,15 +383,15 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                   className="link-inline-btn"
                   onClick={() => setFbEditing(true)}
                 >
-                  تعديل التقييم أو الملاحظة
+                  عدّل التقييم
                 </button>
               </div>
               <p className="feedback-thanks-msg">
-                شكراً لمشاركتكِ! تم حفظ تقييمكِ بنجاح وسنستفيد منه في تحسين «ميزان».
+                يعطيك العافية! وصلنا تقييمك، ونستفيد منه في تطوير «ميزان».
               </p>
               {project.toolFeedback.comment && (
                 <p className="feedback-saved-comment">
-                  <span>ملاحظتكِ:</span> «{project.toolFeedback.comment}»
+                  <span>ملاحظتك:</span> «{project.toolFeedback.comment}»
                 </p>
               )}
             </div>
@@ -410,7 +410,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                   onClick={() => setFbRating('positive')}
                 >
                   <ThumbsUp size={17} aria-hidden="true" />
-                  <span>تقييم إيجابي — مفيد ودقيق</span>
+                  <span>مفيد ودقيق</span>
                 </button>
 
                 <button
@@ -421,13 +421,13 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                   onClick={() => setFbRating('negative')}
                 >
                   <ThumbsDown size={17} aria-hidden="true" />
-                  <span>تقييم سلبي — يحتاج تحسين</span>
+                  <span>يحتاج تحسين</span>
                 </button>
               </div>
 
               <div className="form-field">
                 <label htmlFor="tool-feedback-comment">
-                  تعليقكِ أو ملاحظاتكِ (اختياري)
+                  ملاحظاتك أو اقتراحاتك (اختياري)
                 </label>
                 <textarea
                   id="tool-feedback-comment"
@@ -435,7 +435,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                   rows={3}
                   value={fbComment}
                   onChange={(e) => setFbComment(e.target.value)}
-                  placeholder="أخبرينا وش أعجبكِ أو وش الشيء اللي تمنّيتِ يكون أفضل في التقييم أو الأداة..."
+                  placeholder="أخبرنا ما أعجبك أو ما تمنّيت أن يكون أوضح في التقييم…"
                 />
               </div>
 
@@ -455,12 +455,12 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                   {fbSubmitting ? (
                     <>
                       <Loader2 size={15} className="spin" aria-hidden="true" />
-                      <span>جارٍ الإرسال...</span>
+                      <span>نرسل تقييمك…</span>
                     </>
                   ) : (
                     <>
                       <Send size={15} aria-hidden="true" />
-                      <span>إرسال التقييم</span>
+                      <span>أرسِل التقييم</span>
                     </>
                   )}
                 </button>

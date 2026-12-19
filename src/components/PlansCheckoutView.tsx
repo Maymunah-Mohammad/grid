@@ -22,14 +22,14 @@ const PLAN_DETAILS = {
     name: 'باقة التجربة الشهرية',
     priceTotal: 35,
     oldPrice: null as number | null,
-    durationLabel: 'لمدة شهر واحد (30 يوماً)',
-    projectsLimitLabel: 'مشروع واحد فقط',
+    durationLabel: 'شهر واحد (30 يوماً)',
+    projectsLimitLabel: 'مشروع واحد',
     badge: 'تجربة سريعة',
     features: [
-      'مشروع واحد فقط داخل حسابكِ',
-      'الوصول الكامل للـ 30 معياراً عبر 10 محاور',
-      'المخطط النجمي + ميزان التوازن + القصة المتوقعة',
-      'مراجعة مبرّرات الـ Checks بالذكاء الاصطناعي',
+      'مشروع واحد في حسابك',
+      'كامل المعايير الـ 30 في 10 محاور',
+      'المخطط النجمي وميزان التوازن والقصة المتوقعة',
+      'تدقيق المبرّرات بالذكاء الاصطناعي',
     ],
   },
   annual: {
@@ -37,14 +37,14 @@ const PLAN_DETAILS = {
     name: 'الباقة السنوية الكاملة',
     priceTotal: 285,
     oldPrice: 420,
-    durationLabel: 'لمدة سنة كاملة (365 يوماً)',
-    projectsLimitLabel: 'عدد غير محدود من المشاريع',
-    badge: 'الأكثر توفيراً — وفّري 135 ريال',
+    durationLabel: 'سنة كاملة (365 يوماً)',
+    projectsLimitLabel: 'مشاريع غير محدودة',
+    badge: 'الأوفر — وفّر 135 ريال',
     features: [
-      'عدد غير محدود من المشاريع والسيناريوهات',
-      'كامل الـ 30 معياراً والمخطط النجمي وميزان التوازن',
-      'مراجعة مبرّراتكِ وتوليد القصة والمخاطر بالذكاء الاصطناعي',
-      'حفظ سحابي دائم وتصدير واستيراد النسخ الاحتياطية',
+      'مشاريع غير محدودة مع مقارنة السيناريوهات',
+      'كامل المعايير الـ 30 والمخطط النجمي وميزان التوازن',
+      'تدقيق المبرّرات وتوليد القصة والمخاطر بالذكاء الاصطناعي',
+      'حفظ سحابي دائم وتصدير النسخ الاحتياطية واستيرادها',
     ],
   },
 };
@@ -80,18 +80,18 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
     <section className="checkout-page" aria-labelledby="checkout-page-title">
       <div className="checkout-header">
         <div className="checkout-stepper" aria-label="خطوات الاشتراك">
-          <span className="chk-step done">١. تسجيل الحساب ✓</span>
+          <span className="chk-step done">1. إنشاء الحساب ✓</span>
           <span className="chk-sep" aria-hidden="true">←</span>
-          <span className="chk-step active">٢. اختيار الباقة والدفع</span>
+          <span className="chk-step active">2. اختيار الباقة والدفع</span>
           <span className="chk-sep" aria-hidden="true">←</span>
-          <span className="chk-step">٣. فتح مشاريعكِ</span>
+          <span className="chk-step">3. فتح مشاريعك</span>
         </div>
 
         <h1 id="checkout-page-title" className="page-title">
-          أهلاً {user.name} — اختاري باقتكِ للبدء في «ميزان»
+          حيّاك {user.name} — اختر باقتك للبدء
         </h1>
         <p className="page-sub">
-          بمجرد إتمام الدفع تنفتح لكِ فوراً لوحة المشاريع وإضافة مشروع جديد وحفظ سحابي دائم لحسابكِ ({user.email}).
+          فور إتمام الدفع تفتح لك لوحة المشاريع وإضافة مشروع جديد مع حفظ سحابي دائم لحسابك ({user.email}).
         </p>
       </div>
 
@@ -122,8 +122,8 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
                     <span className="cpo-duration">{p.durationLabel} · {p.projectsLimitLabel}</span>
                   </div>
                   <div className="cpo-price-col">
-                    <strong className="cpo-price">{p.priceTotal} ر.س</strong>
-                    {p.oldPrice && <span className="cpo-old-price">{p.oldPrice} ر.س</span>}
+                    <strong className="cpo-price">{p.priceTotal} ريال</strong>
+                    {p.oldPrice && <span className="cpo-old-price">{p.oldPrice} ريال</span>}
                     <small>شامل الضريبة</small>
                   </div>
                 </div>
@@ -156,11 +156,11 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
             </div>
             <div className="summary-row">
               <span>المبلغ قبل الضريبة</span>
-              <span dir="ltr">{basePrice} SAR</span>
+              <span>{basePrice} ريال</span>
             </div>
             <div className="summary-row">
               <span>ضريبة القيمة المضافة (15%)</span>
-              <span dir="ltr">{vatAmount} SAR</span>
+              <span>{vatAmount} ريال</span>
             </div>
             <div className="summary-row total">
               <span>الإجمالي شامل الضريبة</span>
@@ -218,12 +218,12 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
             {processing ? (
               <>
                 <Loader2 size={16} className="spin" aria-hidden="true" />
-                <span>جارٍ تأكيد الدفع وتفعيل الباقة...</span>
+                <span>نفعّل باقتك الآن…</span>
               </>
             ) : (
               <>
                 <Lock size={15} aria-hidden="true" />
-                <span>إتمام الدفع ({active.priceTotal} ريال) وتفعيل حسابي</span>
+                <span>أكمِل الدفع ({active.priceTotal} ريال)</span>
                 <ArrowLeft size={16} aria-hidden="true" />
               </>
             )}
@@ -232,7 +232,7 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
           <p className="checkout-secure-note">
             <ShieldCheck size={14} aria-hidden="true" />
             <span>
-              دفع تجريبي فوري لاختبار كامل الرحلة — وجاهز لربط بوابة الدفع السعودية (ميسّر Moyasar أو Tap) مباشرة عند الإطلاق الرسمي.
+              دفع تجريبي لاختبار الرحلة كاملة؛ لا يُخصم منك شيء الآن حتى ربط بوابة الدفع الرسمية (مدى وApple Pay).
             </span>
           </p>
         </aside>
