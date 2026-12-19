@@ -219,8 +219,6 @@ export const App: React.FC = () => {
 
   const [booting, setBooting] = useState(true);
   const [googleClientId, setGoogleClientId] = useState('');
-  const [appleConfigured, setAppleConfigured] = useState(false);
-  const [huaweiConfigured, setHuaweiConfigured] = useState(false);
   const [moyasarPublishableKey, setMoyasarPublishableKey] = useState('');
   const [moyasarTestMode, setMoyasarTestMode] = useState(false);
   const [moyasarServerVerifyReady, setMoyasarServerVerifyReady] = useState(false);
@@ -301,8 +299,6 @@ export const App: React.FC = () => {
     fetchSessionStatus().then(async (status) => {
       if (!active) return;
       setGoogleClientId(status.googleClientId);
-      setAppleConfigured(status.appleConfigured);
-      setHuaweiConfigured(status.huaweiConfigured);
       setMoyasarPublishableKey(status.moyasarPublishableKey || '');
       setMoyasarTestMode(Boolean(status.moyasarTestMode));
       setMoyasarServerVerifyReady(Boolean(status.moyasarServerVerifyReady));
@@ -881,8 +877,6 @@ export const App: React.FC = () => {
         {view.type === 'auth' && !user && (
           <LoginScreen
             googleClientId={googleClientId}
-            appleConfigured={appleConfigured}
-            huaweiConfigured={huaweiConfigured}
             initialMode={view.mode}
             onSuccess={(u) => void handleAuthSuccess(u)}
             onBackHome={() => setView({ type: 'home' })}

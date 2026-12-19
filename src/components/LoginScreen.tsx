@@ -35,8 +35,6 @@ declare global {
 
 interface LoginScreenProps {
   googleClientId: string;
-  appleConfigured: boolean;
-  huaweiConfigured: boolean;
   initialMode?: 'register' | 'login';
   onSuccess: (user: AuthUser) => void;
   onBackHome: () => void;
@@ -44,8 +42,6 @@ interface LoginScreenProps {
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
   googleClientId,
-  appleConfigured,
-  huaweiConfigured,
   initialMode = 'register',
   onSuccess,
   onBackHome,
@@ -111,23 +107,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     });
   }, [scriptReady, googleClientId, onSuccess]);
 
-  const handleOAuthClick = (provider: 'google' | 'apple' | 'huawei') => {
+  const handleGoogleFallbackClick = () => {
     setError(null);
-    if (provider === 'google' && !googleClientId) {
+    if (!googleClientId) {
       setProviderNotice(
         'دخول Google مفعّل أونلاين على رابط Railway؛ للتجربة هنا محلياً يمكنكِ إنشاء حساب أو الدخول بالإيميل العادي أدناه فوراً.'
-      );
-      return;
-    }
-    if (provider === 'apple' && !appleConfigured) {
-      setProviderNotice(
-        'زر الدخول بحساب Apple جاهز في الواجهة وسيتفعّل تلقائياً فور ربط مفاتيح Apple Developer (Services ID). يمكنكِ المتابعة الآن عبر Google أو الإيميل العادي.'
-      );
-      return;
-    }
-    if (provider === 'huawei' && !huaweiConfigured) {
-      setProviderNotice(
-        'زر الدخول بحساب Huawei ID جاهز في الواجهة وسيتفعّل تلقائياً فور ربط مفاتيح Huawei AppGallery Connect. يمكنكِ المتابعة الآن عبر Google أو الإيميل العادي.'
       );
     }
   };
@@ -185,7 +169,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             : 'سجّل دخولكِ للوصول إلى مشاريعكِ المحفوظة في السحابة.'}
         </p>
 
-        {/* Social Providers: Google, Apple, Huawei */}
+        {/* Social Provider: Google */}
         <div className="oauth-stack">
           {googleClientId ? (
             <div className="google-btn-holder">
@@ -196,7 +180,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               type="button"
               className="oauth-btn google"
               disabled={loading}
-              onClick={() => handleOAuthClick('google')}
+              onClick={handleGoogleFallbackClick}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5a4.7 4.7 0 0 1-2 3.1v2.6h3.3c1.9-1.8 3-4.4 3-7.5z" />
@@ -207,30 +191,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <span>المتابعة بحساب Google</span>
             </button>
           )}
-
-          <button
-            type="button"
-            className="oauth-btn apple"
-            disabled={loading}
-            onClick={() => handleOAuthClick('apple')}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M16.7 12.6c0-2.1 1.7-3.1 1.8-3.2-1-1.5-2.5-1.7-3.1-1.7-1.3-.1-2.5.8-3.2.8-.7 0-1.7-.8-2.8-.7-1.4 0-2.8.8-3.5 2.1-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7s1.7.7 2.8.7c1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.4-.9-2.4-3.3zM14.6 6.2c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.5-1.2z" />
-            </svg>
-            <span>المتابعة بحساب Apple</span>
-          </button>
-
-          <button
-            type="button"
-            className="oauth-btn huawei"
-            disabled={loading}
-            onClick={() => handleOAuthClick('huawei')}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 3c-1.1 2.2-1.7 4.7-1.5 7.4L6.2 5.2C5.4 7.3 5.8 9.9 7.3 12L2.5 10c.4 2.4 2.2 4.6 4.7 5.6L3 16.5c1.5 1.9 4.2 2.9 7 2.4L12 21l2-2.1c2.8.5 5.5-.5 7-2.4l-4.2-.9c2.5-1 4.3-3.2 4.7-5.6L16.7 12c1.5-2.1 1.9-4.7 1.1-6.8l-4.3 5.2C13.7 7.7 13.1 5.2 12 3z" />
-            </svg>
-            <span>المتابعة بحساب Huawei</span>
-          </button>
         </div>
 
         {providerNotice && (
