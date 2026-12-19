@@ -2134,7 +2134,7 @@ textarea {
   max-width: 660px;
   font-size: 0.98rem;
   color: var(--ink-secondary);
-  line-height: 1.75;
+  line-height: 1.95;
 }
 
 .landing-hero-actions {
@@ -2169,7 +2169,7 @@ textarea {
 }
 
 .landing-section-head h2 {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.7rem;
   font-size: 1.4rem;
   color: var(--ink);
 }
@@ -3183,7 +3183,7 @@ textarea {
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.65rem;
 }
 
 .brand-lockup-mark {
@@ -3205,13 +3205,13 @@ textarea {
   color: var(--navy);
   line-height: 1.05;
   margin-top: -0.55rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1.55rem;
 }
 
 .brand-lockup.compact .brand-lockup-name {
   font-size: 2.15rem;
   margin-top: -0.4rem;
-  margin-bottom: 0.55rem;
+  margin-bottom: 1.2rem;
 }
 
 .brand-lockup-tag {
