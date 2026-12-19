@@ -29,6 +29,13 @@ const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 const APPLE_CLIENT_ID = (process.env.APPLE_CLIENT_ID || '').trim();
 const HUAWEI_CLIENT_ID = (process.env.HUAWEI_CLIENT_ID || '').trim();
+const MOYASAR_PUBLISHABLE_KEY = (process.env.MOYASAR_PUBLISHABLE_KEY || '').trim();
+const MOYASAR_SECRET_KEY = (process.env.MOYASAR_SECRET_KEY || '').trim();
+const MOYASAR_IS_TEST = MOYASAR_PUBLISHABLE_KEY.startsWith('pk_test_');
+const PLAN_PRICES_HALALAS = {
+  monthly_trial: 3500, // 35 SAR VAT-inclusive
+  annual: 28500, // 285 SAR VAT-inclusive
+};
 const OWNER_EMAILS = (process.env.ALLOWED_EMAILS || process.env.OWNER_EMAILS || '')
   .split(',')
   .map((e) => e.trim().toLowerCase())
@@ -44,6 +51,7 @@ const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 const LOCAL_USERS_PATH = path.join(__dirname, '.local-users.json');
 const LOCAL_FEEDBACK_PATH = path.join(__dirname, '.local-feedback.json');
 const LOCAL_CONTACTS_PATH = path.join(__dirname, '.local-contacts.json');
+const LOCAL_PAYMENTS_PATH = path.join(__dirname, '.local-payments.json');
 
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 
@@ -229,6 +237,17 @@ async function initDatabase() {
         message TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      CREATE TABLE IF NOT EXISTS grid_payments (
+        payment_id TEXT PRIMARY KEY,
+        user_email TEXT NOT NULL,
+        plan TEXT NOT NULL,
+        amount_halalas INTEGER NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'SAR',
+        status TEXT NOT NULL,
+        mode TEXT NOT NULL DEFAULT 'test',
+        verified_by_server BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
 
     // One-time seed for the user's Pilates Studio project in cloud PostgreSQL
@@ -390,6 +409,9 @@ app.get('/api/auth/me', async (req, res) => {
       googleClientId: GOOGLE_CLIENT_ID,
       appleConfigured: Boolean(APPLE_CLIENT_ID),
       huaweiConfigured: Boolean(HUAWEI_CLIENT_ID),
+      moyasarPublishableKey: MOYASAR_PUBLISHABLE_KEY,
+      moyasarTestMode: MOYASAR_IS_TEST,
+      moyasarServerVerifyReady: Boolean(MOYASAR_SECRET_KEY),
       user,
       cloudEnabled: dbReady,
       aiReady: Boolean(GEMINI_API_KEY),
@@ -510,7 +532,168 @@ app.post('/api/auth/logout', (_req, res) => {
 });
 
 // ==================== BILLING / SUBSCRIPTION ACTIVATION ====================
+function readLocalPayments() {
+  try {
+    if (fs.existsSync(LOCAL_PAYMENTS_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(LOCAL_PAYMENTS_PATH, 'utf-8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // ignore corrupt local file
+  }
+  return {};
+}
+
+function writeLocalPayments(map) {
+  try {
+    fs.writeFileSync(LOCAL_PAYMENTS_PATH, JSON.stringify(map, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('[payments] Failed writing local payments:', err);
+  }
+}
+
+async function getRecordedPayment(paymentId) {
+  if (dbReady && pool) {
+    const res = await pool.query(
+      'SELECT payment_id, user_email, plan, amount_halalas, status FROM grid_payments WHERE payment_id = $1',
+      [paymentId]
+    );
+    return res.rows[0] || null;
+  }
+  const map = readLocalPayments();
+  return map[paymentId] || null;
+}
+
+async function recordPayment(entry) {
+  if (dbReady && pool) {
+    await pool.query(
+      `INSERT INTO grid_payments (payment_id, user_email, plan, amount_halalas, currency, status, mode, verified_by_server)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (payment_id) DO NOTHING`,
+      [
+        entry.payment_id,
+        entry.user_email,
+        entry.plan,
+        entry.amount_halalas,
+        entry.currency,
+        entry.status,
+        entry.mode,
+        entry.verified_by_server,
+      ]
+    );
+    return;
+  }
+  const map = readLocalPayments();
+  map[entry.payment_id] = entry;
+  writeLocalPayments(map);
+}
+
+app.post('/api/billing/moyasar/confirm', requireAuth, async (req, res) => {
+  const paymentId = typeof req.body?.paymentId === 'string' ? req.body.paymentId.trim() : '';
+  const plan = req.body?.plan === 'annual' ? 'annual' : req.body?.plan === 'monthly_trial' ? 'monthly_trial' : null;
+  const callbackStatus = typeof req.body?.status === 'string' ? req.body.status.trim().toLowerCase() : '';
+
+  if (!paymentId || paymentId.length < 6) {
+    return res.status(400).json({ error: 'معرّف عملية الدفع مفقود أو غير صالح.' });
+  }
+  if (!plan) {
+    return res.status(400).json({ error: 'يرجى اختيار باقة صالحة (الشهرية أو السنوية).' });
+  }
+  if (!MOYASAR_PUBLISHABLE_KEY) {
+    return res.status(503).json({ error: 'بوابة الدفع ميسّر غير مفعّلة في إعدادات السيرفر بعد.' });
+  }
+
+  const expectedHalalas = PLAN_PRICES_HALALAS[plan];
+
+  try {
+    // Prevent replaying another user's payment ID
+    const existing = await getRecordedPayment(paymentId);
+    if (existing && existing.user_email !== req.user.email) {
+      return res.status(403).json({ error: 'معرّف عملية الدفع هذا مستخدم لحساب آخر.' });
+    }
+
+    let verifiedByServer = false;
+    let finalStatus = callbackStatus || 'unknown';
+    let paidAmount = expectedHalalas;
+    let paidCurrency = 'SAR';
+
+    if (MOYASAR_SECRET_KEY) {
+      const auth = Buffer.from(`${MOYASAR_SECRET_KEY}:`).toString('base64');
+      const moyasarRes = await fetch(
+        `https://api.moyasar.com/v1/payments/${encodeURIComponent(paymentId)}`,
+        {
+          headers: { Authorization: `Basic ${auth}` },
+        }
+      );
+      const payment = await moyasarRes.json().catch(() => ({}));
+      if (!moyasarRes.ok) {
+        const msg = payment?.message || 'تعذر التحقق من عملية الدفع لدى ميسّر.';
+        return res.status(402).json({ error: msg });
+      }
+      finalStatus = String(payment?.status || '').toLowerCase();
+      paidAmount = Number(payment?.amount || 0);
+      paidCurrency = String(payment?.currency || '').toUpperCase();
+
+      if (finalStatus !== 'paid') {
+        const reason = payment?.source?.message || 'لم تكتمل عملية الدفع بنجاح.';
+        return res.status(402).json({ error: `لم يكتمل الدفع (${reason}).` });
+      }
+      if (paidAmount !== expectedHalalas || paidCurrency !== 'SAR') {
+        return res.status(400).json({
+          error: 'قيمة المبلغ المدفوع لا تطابق سعر الباقة المختارة.',
+        });
+      }
+      verifiedByServer = true;
+    } else {
+      // Live payments MUST NEVER be activated without MOYASAR_SECRET_KEY verification
+      if (!MOYASAR_IS_TEST) {
+        return res.status(503).json({
+          error: 'التحقق السيرفري من ميسّر (MOYASAR_SECRET_KEY) غير مضاف لوضع الإنتاج.',
+        });
+      }
+      if (callbackStatus !== 'paid') {
+        return res.status(402).json({
+          error: 'لم تكتمل عملية الدفع التجريبية. تأكدي من استخدام بطاقة اختبار ميسّر والموافقة في شاشة 3DS.',
+        });
+      }
+    }
+
+    await recordPayment({
+      payment_id: paymentId,
+      user_email: req.user.email,
+      plan,
+      amount_halalas: paidAmount,
+      currency: paidCurrency,
+      status: finalStatus,
+      mode: MOYASAR_IS_TEST ? 'test' : 'live',
+      verified_by_server: verifiedByServer,
+      created_at: new Date().toISOString(),
+    });
+
+    const durationDays = plan === 'annual' ? 365 : 30;
+    const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const updated = await upsertUser({
+      email: req.user.email,
+      name: req.user.name,
+      picture: req.user.picture,
+      provider: req.user.provider,
+      plan,
+      planExpiresAt: expiresAt,
+    });
+    const publicUser = formatPublicUser(updated);
+    setSessionCookie(res, publicUser);
+    return res.json({ user: publicUser, verifiedByServer, mode: MOYASAR_IS_TEST ? 'test' : 'live' });
+  } catch (err) {
+    console.error('[billing] moyasar confirm error:', err);
+    return res.status(500).json({ error: 'حدث خطأ أثناء تأكيد الدفع مع ميسّر. حاولي مرة أخرى.' });
+  }
+});
+
 app.post('/api/billing/activate', requireAuth, async (req, res) => {
+  // Disable simulated bypass once live Moyasar payments are configured
+  if (MOYASAR_PUBLISHABLE_KEY && !MOYASAR_IS_TEST) {
+    return res.status(403).json({ error: 'يرجى إتمام الدفع عبر بوابة ميسّر.' });
+  }
   const plan = req.body?.plan === 'annual' ? 'annual' : req.body?.plan === 'monthly_trial' ? 'monthly_trial' : null;
   if (!plan) {
     return res.status(400).json({ error: 'يرجى اختيار باقة صالحة (الشهرية أو السنوية).' });

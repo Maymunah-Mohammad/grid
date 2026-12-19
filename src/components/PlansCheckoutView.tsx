@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
   CreditCard,
+  FlaskConical,
   Loader2,
   Lock,
   ShieldAlert,
@@ -10,9 +11,21 @@ import {
 } from 'lucide-react';
 import { activateSubscriptionPlan, type AuthUser } from '../services/cloudApi';
 
+declare global {
+  interface Window {
+    Moyasar?: {
+      init: (config: Record<string, unknown>) => void;
+    };
+  }
+}
+
 interface PlansCheckoutViewProps {
   user: AuthUser;
   initialPlan?: 'monthly_trial' | 'annual';
+  moyasarPublishableKey?: string;
+  moyasarTestMode?: boolean;
+  moyasarServerVerifyReady?: boolean;
+  initialError?: string | null;
   onActivated: (updatedUser: AuthUser) => void;
 }
 
@@ -52,18 +65,81 @@ const PLAN_DETAILS = {
 export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
   user,
   initialPlan = 'annual',
+  moyasarPublishableKey = '',
+  moyasarTestMode = false,
+  moyasarServerVerifyReady = false,
+  initialError = null,
   onActivated,
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<'monthly_trial' | 'annual'>(initialPlan);
-  const [paymentMethod, setPaymentMethod] = useState<'mada' | 'apple_pay' | 'card'>('mada');
   const [processing, setProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [moyasarReady, setMoyasarReady] = useState(false);
+  const [error, setError] = useState<string | null>(initialError);
+  const formHostRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setError(initialError);
+  }, [initialError]);
 
   const active = PLAN_DETAILS[selectedPlan];
   const basePrice = Number((active.priceTotal / 1.15).toFixed(2));
   const vatAmount = Number((active.priceTotal - basePrice).toFixed(2));
+  const useMoyasar = Boolean(moyasarPublishableKey);
 
-  const handleCompletePayment = async () => {
+  // Initialize Moyasar official payment form whenever the selected plan changes
+  useEffect(() => {
+    if (!useMoyasar) return;
+    let cancelled = false;
+    let retryTimer: number | null = null;
+
+    const mountForm = () => {
+      if (cancelled || !formHostRef.current) return;
+      if (!window.Moyasar || typeof window.Moyasar.init !== 'function') {
+        retryTimer = window.setTimeout(mountForm, 250);
+        return;
+      }
+
+      formHostRef.current.innerHTML = '';
+      const slot = document.createElement('div');
+      slot.className = 'mysr-form';
+      formHostRef.current.appendChild(slot);
+
+      const callbackUrl = `${window.location.origin}/?payment_callback=moyasar&plan=${selectedPlan}`;
+
+      try {
+        window.Moyasar.init({
+          element: slot,
+          amount: active.priceTotal * 100, // halalas
+          currency: 'SAR',
+          language: 'ar',
+          description: `اشتراك ميزان — ${active.name}`,
+          publishable_api_key: moyasarPublishableKey,
+          callback_url: callbackUrl,
+          methods: ['creditcard'],
+          supported_networks: ['mada', 'visa', 'mastercard'],
+          metadata: {
+            user_email: user.email,
+            plan: selectedPlan,
+          },
+        });
+        setMoyasarReady(true);
+      } catch (err) {
+        console.error('[moyasar] init error:', err);
+        setError('تعذر تحميل نموذج الدفع من ميسّر. حاولي تحديث الصفحة.');
+      }
+    };
+
+    setMoyasarReady(false);
+    mountForm();
+
+    return () => {
+      cancelled = true;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      if (formHostRef.current) formHostRef.current.innerHTML = '';
+    };
+  }, [useMoyasar, moyasarPublishableKey, selectedPlan, active.priceTotal, active.name, user.email]);
+
+  const handleFallbackPayment = async () => {
     setError(null);
     setProcessing(true);
     try {
@@ -141,9 +217,17 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
           })}
         </div>
 
-        {/* Left side (RTL): Order Summary & Payment Action */}
+        {/* Left side (RTL): Order Summary & Moyasar Payment Form */}
         <aside className="checkout-summary-card" aria-label="ملخص الطلب والدفع">
-          <h2 className="summary-card-title">ملخص الاشتراك</h2>
+          <div className="summary-head-row">
+            <h2 className="summary-card-title">ملخص الاشتراك</h2>
+            {useMoyasar && moyasarTestMode && (
+              <span className="moyasar-test-pill">
+                <FlaskConical size={12} aria-hidden="true" />
+                وضع التجربة (Test)
+              </span>
+            )}
+          </div>
 
           <div className="summary-rows">
             <div className="summary-row">
@@ -168,40 +252,6 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
             </div>
           </div>
 
-          <div className="payment-methods-block">
-            <span className="pm-label">وسيلة الدفع المفضلة:</span>
-            <div className="pm-pills" role="radiogroup" aria-label="وسيلة الدفع">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={paymentMethod === 'mada'}
-                className={`pm-pill ${paymentMethod === 'mada' ? 'active' : ''}`}
-                onClick={() => setPaymentMethod('mada')}
-              >
-                <CreditCard size={14} aria-hidden="true" />
-                مدى (mada)
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={paymentMethod === 'apple_pay'}
-                className={`pm-pill ${paymentMethod === 'apple_pay' ? 'active' : ''}`}
-                onClick={() => setPaymentMethod('apple_pay')}
-              >
-                Apple Pay
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={paymentMethod === 'card'}
-                className={`pm-pill ${paymentMethod === 'card' ? 'active' : ''}`}
-                onClick={() => setPaymentMethod('card')}
-              >
-                بطاقة ائتمانية
-              </button>
-            </div>
-          </div>
-
           {error && (
             <div className="login-error" role="alert">
               <ShieldAlert size={16} aria-hidden="true" />
@@ -209,32 +259,80 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
             </div>
           )}
 
-          <button
-            type="button"
-            className="btn-primary checkout-pay-btn"
-            disabled={processing}
-            onClick={() => void handleCompletePayment()}
-          >
-            {processing ? (
-              <>
-                <Loader2 size={16} className="spin" aria-hidden="true" />
-                <span>جارٍ تأكيد الدفع وتفعيل الباقة...</span>
-              </>
-            ) : (
-              <>
-                <Lock size={15} aria-hidden="true" />
-                <span>إتمام الدفع ({active.priceTotal} ريال) وتفعيل حسابي</span>
-                <ArrowLeft size={16} aria-hidden="true" />
-              </>
-            )}
-          </button>
+          {useMoyasar ? (
+            <div className="moyasar-section">
+              <div className="moyasar-head-label">
+                <CreditCard size={15} aria-hidden="true" />
+                <span>الدفع الآمن عبر بوابة ميسّر (مدى · فيزا · ماستركارد)</span>
+              </div>
 
-          <p className="checkout-secure-note">
-            <ShieldCheck size={14} aria-hidden="true" />
-            <span>
-              دفع تجريبي فوري لاختبار كامل الرحلة — وجاهز لربط بوابة الدفع السعودية (ميسّر Moyasar أو Tap) مباشرة عند الإطلاق الرسمي.
-            </span>
-          </p>
+              {!moyasarReady && (
+                <div className="moyasar-loading-row">
+                  <Loader2 size={15} className="spin" aria-hidden="true" />
+                  <span>جارٍ تجهيز نموذج الدفع الآمن من ميسّر...</span>
+                </div>
+              )}
+
+              <div ref={formHostRef} className="moyasar-form-host" />
+
+              {moyasarTestMode && (
+                <details className="moyasar-test-cards">
+                  <summary>بطاقات اختبار ميسّر (لتجربة الدفع بدون خصم حقيقي)</summary>
+                  <div className="moyasar-test-cards-body">
+                    <p>
+                      <strong>بطاقة مدى تجريبية :</strong>{' '}
+                      <code dir="ltr">4201 3200 0000 0000</code>
+                    </p>
+                    <p>
+                      <strong>بطاقة فيزا تجريبية :</strong>{' '}
+                      <code dir="ltr">4111 1111 1111 1111</code>
+                    </p>
+                    <p>
+                      استخدمي أي تاريخ انتهاء مستقبلي (مثلاً <code dir="ltr">12/28</code>) وأي 3 أرقام للأمان (<code dir="ltr">123</code>).
+                    </p>
+                  </div>
+                </details>
+              )}
+
+              <p className="checkout-secure-note">
+                <ShieldCheck size={14} aria-hidden="true" />
+                <span>
+                  {moyasarServerVerifyReady
+                    ? 'الدفع مشفّر بالكامل عبر بوابة ميسّر (Moyasar) مع تحقق سيرفري مباشر قبل تفعيل الباقة.'
+                    : 'الدفع يعمل بوضع التجربة عبر بوابة ميسّر (Moyasar) — لا يُخصم أي مبلغ حقيقي.'}
+                </span>
+              </p>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn-primary checkout-pay-btn"
+                disabled={processing}
+                onClick={() => void handleFallbackPayment()}
+              >
+                {processing ? (
+                  <>
+                    <Loader2 size={16} className="spin" aria-hidden="true" />
+                    <span>جارٍ تأكيد الدفع وتفعيل الباقة...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock size={15} aria-hidden="true" />
+                    <span>إتمام الدفع ({active.priceTotal} ريال) وتفعيل حسابي</span>
+                    <ArrowLeft size={16} aria-hidden="true" />
+                  </>
+                )}
+              </button>
+
+              <p className="checkout-secure-note">
+                <ShieldCheck size={14} aria-hidden="true" />
+                <span>
+                  بوابة ميسّر جاهزة للربط فور إضافة مفاتيح API في إعدادات السيرفر.
+                </span>
+              </p>
+            </>
+          )}
         </aside>
       </div>
     </section>

@@ -8,3 +8,4 @@ client_secret_*.json
 server/.local-users.json
 server/.local-feedback.json
 server/.local-contacts.json
+server/.local-payments.json

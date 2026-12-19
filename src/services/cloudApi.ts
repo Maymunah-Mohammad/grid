@@ -18,6 +18,9 @@ export interface SessionStatus {
   googleClientId: string;
   appleConfigured: boolean;
   huaweiConfigured: boolean;
+  moyasarPublishableKey: string;
+  moyasarTestMode: boolean;
+  moyasarServerVerifyReady: boolean;
   user: AuthUser | null;
   cloudEnabled: boolean;
   aiReady: boolean;
@@ -34,6 +37,9 @@ export async function fetchSessionStatus(): Promise<SessionStatus> {
       googleClientId: '',
       appleConfigured: false,
       huaweiConfigured: false,
+      moyasarPublishableKey: '',
+      moyasarTestMode: false,
+      moyasarServerVerifyReady: false,
       user: null,
       cloudEnabled: false,
       aiReady: false,
@@ -88,6 +94,33 @@ export async function verifyGoogleCredential(credential: string): Promise<AuthUs
     throw new Error(data.error || 'تعذر تسجيل الدخول بحساب Google.');
   }
   return data.user;
+}
+
+export async function confirmMoyasarPayment(params: {
+  paymentId: string;
+  plan: 'monthly_trial' | 'annual';
+  status?: string;
+}): Promise<{ user: AuthUser; verifiedByServer: boolean; mode: 'test' | 'live' }> {
+  const res = await fetch('/api/billing/moyasar/confirm', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    user?: AuthUser;
+    verifiedByServer?: boolean;
+    mode?: 'test' | 'live';
+    error?: string;
+  };
+  if (!res.ok || !data.user) {
+    throw new Error(data.error || 'تعذر تأكيد الدفع عبر ميسّر.');
+  }
+  return {
+    user: data.user,
+    verifiedByServer: Boolean(data.verifiedByServer),
+    mode: data.mode === 'live' ? 'live' : 'test',
+  };
 }
 
 export async function activateSubscriptionPlan(

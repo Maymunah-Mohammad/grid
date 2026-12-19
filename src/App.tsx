@@ -24,6 +24,7 @@ import { ProjectDetailsView } from './components/ProjectDetailsView';
 import { ProjectsListView } from './components/ProjectsListView';
 import { GRID_ITEMS, INITIAL_SAMPLE_PROJECTS, PILATES_STUDIO_PROJECT } from './data/grid27';
 import {
+  confirmMoyasarPayment,
   deleteCloudProject,
   fetchCloudProjects,
   fetchSessionStatus,
@@ -220,6 +221,10 @@ export const App: React.FC = () => {
   const [googleClientId, setGoogleClientId] = useState('');
   const [appleConfigured, setAppleConfigured] = useState(false);
   const [huaweiConfigured, setHuaweiConfigured] = useState(false);
+  const [moyasarPublishableKey, setMoyasarPublishableKey] = useState('');
+  const [moyasarTestMode, setMoyasarTestMode] = useState(false);
+  const [moyasarServerVerifyReady, setMoyasarServerVerifyReady] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [aiReady, setAiReady] = useState(false);
@@ -298,9 +303,67 @@ export const App: React.FC = () => {
       setGoogleClientId(status.googleClientId);
       setAppleConfigured(status.appleConfigured);
       setHuaweiConfigured(status.huaweiConfigured);
+      setMoyasarPublishableKey(status.moyasarPublishableKey || '');
+      setMoyasarTestMode(Boolean(status.moyasarTestMode));
+      setMoyasarServerVerifyReady(Boolean(status.moyasarServerVerifyReady));
       setUser(status.user);
       setCloudEnabled(status.cloudEnabled);
       setAiReady(status.aiReady);
+
+      // Handle Moyasar payment callback redirect (?payment_callback=moyasar&plan=...&id=...&status=...)
+      const params = new URLSearchParams(window.location.search);
+      const isMoyasarCb = params.get('payment_callback') === 'moyasar';
+      if (isMoyasarCb) {
+        const paymentId = (params.get('id') || '').trim();
+        const cbPlan = params.get('plan') === 'monthly_trial' ? 'monthly_trial' : 'annual';
+        const cbStatus = (params.get('status') || '').trim().toLowerCase();
+        const cbMessage = (params.get('message') || '').trim();
+
+        // Clean query params from URL immediately
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+
+        if (status.user && paymentId && cbStatus !== 'failed') {
+          try {
+            const result = await confirmMoyasarPayment({
+              paymentId,
+              plan: cbPlan,
+              status: cbStatus,
+            });
+            if (!active) return;
+            setUser(result.user);
+            setCheckoutError(null);
+            await loadUserWorkspace(result.user, status.cloudEnabled, pendingHashImport);
+            if (active) {
+              setView({ type: 'projects' });
+              showToast({
+                message:
+                  result.user.plan === 'annual'
+                    ? 'تم تأكيد الدفع عبر ميسّر وتفعيل الباقة السنوية الكاملة بنجاح!'
+                    : 'تم تأكيد الدفع عبر ميسّر وتفعيل باقة التجربة الشهرية بنجاح!',
+              });
+              setBooting(false);
+            }
+            return;
+          } catch (err: unknown) {
+            if (!active) return;
+            setCheckoutError(
+              err instanceof Error ? err.message : 'تعذر تأكيد الدفع عبر ميسّر. حاولي مرة أخرى.'
+            );
+            setView({ type: 'plans', preferredPlan: cbPlan });
+            setBooting(false);
+            return;
+          }
+        } else if (status.user) {
+          setCheckoutError(
+            cbMessage
+              ? `لم تكتمل عملية الدفع عبر ميسّر (${cbMessage}).`
+              : 'لم تكتمل عملية الدفع عبر ميسّر. يمكنكِ المحاولة مرة أخرى.'
+          );
+          setView({ type: 'plans', preferredPlan: cbPlan });
+          setBooting(false);
+          return;
+        }
+      }
 
       if (status.user) {
         if (status.user.isSubscribed) {
@@ -830,6 +893,10 @@ export const App: React.FC = () => {
           <PlansCheckoutView
             user={user}
             initialPlan={view.preferredPlan ?? preferredPlan}
+            moyasarPublishableKey={moyasarPublishableKey}
+            moyasarTestMode={moyasarTestMode}
+            moyasarServerVerifyReady={moyasarServerVerifyReady}
+            initialError={checkoutError}
             onActivated={(u) => void handlePlanActivated(u)}
           />
         )}
