@@ -927,7 +927,7 @@ export const App: React.FC = () => {
           <div className="site-footer-bottom-inner">
             <div className="footer-founder-group">
               <span className="footer-founder-credit">
-                «<span className="brand-wordmark">ميزان</span>» — تطوير:{' '}
+                «<span className="brand-wordmark">ميزان</span>» — تطوير :{' '}
                 <strong>ميمونة الدغيثر</strong>
               </span>
               <span className="footer-legal-dot" aria-hidden="true">·</span>
