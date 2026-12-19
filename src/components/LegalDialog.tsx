@@ -33,7 +33,7 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
       }}
     >
       <div
-        className="modal-card modal-wide legal-modal-card"
+        className="modal-box legal-modal-card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="legal-dialog-title"
@@ -43,17 +43,17 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
             <span className="soft-icon emerald" aria-hidden="true">
               {isPrivacy ? <ShieldCheck size={18} /> : <FileText size={18} />}
             </span>
-            <h2 id="legal-dialog-title">
+            <h2 id="legal-dialog-title" className="modal-heading">
               {isPrivacy ? 'سياسة الخصوصية وسرّية المشاريع' : 'شروط الاستخدام'}
             </h2>
           </div>
           <button
             type="button"
-            className="btn-icon-only"
+            className="btn-icon-subtle"
             onClick={onClose}
             aria-label="إغلاق"
           >
-            <X size={18} aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
