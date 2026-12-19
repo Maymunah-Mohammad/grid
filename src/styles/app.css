@@ -3224,6 +3224,95 @@ textarea {
   color: var(--ink-secondary);
 }
 
+/* ==================== SITE FOOTER & NATIONAL BADGES ==================== */
+.site-footer {
+  margin-top: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.site-footer-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.footer-brand-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.footer-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.footer-logo-wrap {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.footer-brand-name {
+  font-size: 1.45rem;
+  top: -0.24em;
+}
+
+.footer-tagline {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.footer-badges {
+  display: flex;
+  align-items: center;
+  gap: 1.35rem;
+  flex-wrap: wrap;
+}
+
+.footer-badge-saudi {
+  height: 66px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.footer-badges-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--border);
+}
+
+.footer-badge-ai {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+@media (max-width: 720px) {
+  .site-footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .footer-badge-saudi {
+    height: 54px;
+  }
+
+  .footer-badge-ai {
+    height: 36px;
+  }
+}
+
 /* Respect Reduced Motion (WCAG 2.3.3) */
 @media (prefers-reduced-motion: reduce) {
   *,

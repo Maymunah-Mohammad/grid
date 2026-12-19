@@ -883,6 +883,36 @@ export const App: React.FC = () => {
         )}
       </main>
 
+      <footer className="site-footer" aria-label="تذييل الموقع">
+        <div className="site-footer-inner">
+          <div className="footer-brand-block">
+            <div className="footer-brand-row">
+              <span className="nav-logo-wrap footer-logo-wrap" aria-hidden="true">
+                <img src="/mizan-mark.png" alt="" className="nav-logo-img" />
+              </span>
+              <span className="nav-brand-name footer-brand-name">ميزان</span>
+            </div>
+            <p className="footer-tagline">
+              أداة تشخيص وتوازن المشاريع التجارية — صُمّمت وطُوّرت في المملكة العربية السعودية.
+            </p>
+          </div>
+
+          <div className="footer-badges" aria-label="الشعارات الوطنية والمبادرات">
+            <img
+              src="/saudi-made.png"
+              alt="شعار صنع في السعودية"
+              className="footer-badge-saudi"
+            />
+            <span className="footer-badges-divider" aria-hidden="true" />
+            <img
+              src="/ai-year-2026.svg"
+              alt="شعار عام الذكاء الاصطناعي 2026"
+              className="footer-badge-ai"
+            />
+          </div>
+        </div>
+      </footer>
+
       {projectToDelete && (
         <ConfirmDialog
           title={`حذف مشروع «${projectToDelete.name}»؟`}
