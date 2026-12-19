@@ -1,18 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  CreditCard,
   FolderKanban,
   HelpCircle,
+  Home,
   Loader2,
+  LogIn,
   LogOut,
   PlusCircle,
-  ShoppingBag,
   Undo2,
+  UserPlus,
 } from 'lucide-react';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { HelpDialog } from './components/HelpDialog';
+import { HomeLandingView } from './components/HomeLandingView';
 import { LoginScreen } from './components/LoginScreen';
 import { NewProjectWizard } from './components/NewProjectWizard';
-import { ProductsView } from './components/ProductsView';
+import { PlansCheckoutView } from './components/PlansCheckoutView';
 import { ProjectDetailsView } from './components/ProjectDetailsView';
 import { ProjectsListView } from './components/ProjectsListView';
 import { GRID_ITEMS, INITIAL_SAMPLE_PROJECTS, PILATES_STUDIO_PROJECT } from './data/grid27';
@@ -33,10 +37,12 @@ const PILATES_SEED_FLAG = 'the_grid_seeded_pilates_v1';
 const CLOUD_URL = 'https://grid-production-8bce75cc.up.railway.app';
 
 type ViewMode =
+  | { type: 'home' }
+  | { type: 'auth'; mode: 'register' | 'login' }
+  | { type: 'plans'; preferredPlan?: 'monthly_trial' | 'annual' }
   | { type: 'projects' }
   | { type: 'new'; editingId?: string }
-  | { type: 'details'; projectId: string }
-  | { type: 'products' };
+  | { type: 'details'; projectId: string };
 
 interface ToastState {
   message: string;
@@ -81,7 +87,13 @@ function recoverLegacyLocalProjects(): Project[] {
     above: 'above_be',
   };
 
-  const tryPush = (name: unknown, checkedItems: unknown, stageRaw: unknown, id: string, createdAt?: string) => {
+  const tryPush = (
+    name: unknown,
+    checkedItems: unknown,
+    stageRaw: unknown,
+    id: string,
+    createdAt?: string
+  ) => {
     if (typeof name !== 'string' || !name.trim()) return;
     const validChecked = Array.isArray(checkedItems)
       ? (checkedItems.filter((x) => typeof x === 'string' && x in GRID_ITEMS) as GridItemId[])
@@ -97,7 +109,6 @@ function recoverLegacyLocalProjects(): Project[] {
   };
 
   try {
-    // v3 current & scenarios
     const v3Cur = localStorage.getItem('the_grid_27_current_v3');
     if (v3Cur) {
       const p = JSON.parse(v3Cur);
@@ -108,16 +119,26 @@ function recoverLegacyLocalProjects(): Project[] {
       const arr = JSON.parse(v3Sc);
       if (Array.isArray(arr)) {
         for (const sc of arr) {
-          tryPush(sc?.name || sc?.state?.projectName, sc?.state?.checkedItems, sc?.state?.situation?.stage, `recovered_${sc?.id || Date.now()}`, sc?.updatedAt);
+          tryPush(
+            sc?.name || sc?.state?.projectName,
+            sc?.state?.checkedItems,
+            sc?.state?.situation?.stage,
+            `recovered_${sc?.id || Date.now()}`,
+            sc?.updatedAt
+          );
         }
       }
     }
-    // v2 & v1 saved names
     for (const key of ['strategy_sim_current_v2', 'strategy_balance_current_v1']) {
       const raw = localStorage.getItem(key);
       if (raw) {
         const p = JSON.parse(raw);
-        if (typeof p?.projectName === 'string' && p.projectName.trim() && !p.projectName.includes('حالة:') && !p.projectName.includes('نموذج')) {
+        if (
+          typeof p?.projectName === 'string' &&
+          p.projectName.trim() &&
+          !p.projectName.includes('حالة:') &&
+          !p.projectName.includes('نموذج')
+        ) {
           tryPush(p.projectName, [], p?.breakEven, `recovered_${key}`);
         }
       }
@@ -129,10 +150,18 @@ function recoverLegacyLocalProjects(): Project[] {
   return recovered;
 }
 
-function loadLocalProjects(): Project[] {
+function storageKeyForUser(email?: string | null): string {
+  if (!email) return STORAGE_KEY;
+  const clean = email.trim().toLowerCase();
+  if (clean === 'wr.maymunah@gmail.com') return STORAGE_KEY;
+  return `${STORAGE_KEY}_${clean}`;
+}
+
+function loadLocalProjectsForUser(email?: string | null): Project[] {
+  const key = storageKeyForUser(email);
   let current: Project[] = [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw) as Project[];
       if (Array.isArray(parsed)) current = parsed;
@@ -141,50 +170,55 @@ function loadLocalProjects(): Project[] {
     // ignore storage errors
   }
 
-  const legacy = recoverLegacyLocalProjects();
-  if (legacy.length > 0) {
-    const existingNames = new Set(current.map((p) => p.name.trim()));
-    const merged = [...current];
-    for (const item of legacy) {
-      if (!existingNames.has(item.name.trim())) {
-        merged.unshift(item);
-        existingNames.add(item.name.trim());
+  if (key === STORAGE_KEY) {
+    const legacy = recoverLegacyLocalProjects();
+    if (legacy.length > 0) {
+      const existingNames = new Set(current.map((p) => p.name.trim()));
+      const merged = [...current];
+      for (const item of legacy) {
+        if (!existingNames.has(item.name.trim())) {
+          merged.unshift(item);
+          existingNames.add(item.name.trim());
+        }
       }
+      current = merged;
     }
-    return merged;
+
+    if (current.length === 0) {
+      current = [...INITIAL_SAMPLE_PROJECTS];
+    }
+
+    try {
+      if (!localStorage.getItem(PILATES_SEED_FLAG)) {
+        const hasPilates = current.some(
+          (p) => p.id === PILATES_STUDIO_PROJECT.id || p.name.includes('بيلاتس')
+        );
+        if (!hasPilates) {
+          current = [PILATES_STUDIO_PROJECT, ...current];
+        }
+        localStorage.setItem(PILATES_SEED_FLAG, '1');
+      }
+    } catch {
+      // ignore
+    }
   }
 
   return current;
 }
 
 export const App: React.FC = () => {
-  const [projects, setProjects] = useState<Project[]>(() => {
-    const local = loadLocalProjects();
-    let list = local.length > 0 ? local : [...INITIAL_SAMPLE_PROJECTS];
-    try {
-      if (!localStorage.getItem(PILATES_SEED_FLAG)) {
-        const hasPilates = list.some(
-          (p) => p.id === PILATES_STUDIO_PROJECT.id || p.name.includes('بيلاتس')
-        );
-        if (!hasPilates) {
-          list = [PILATES_STUDIO_PROJECT, ...list];
-        }
-        localStorage.setItem(PILATES_SEED_FLAG, '1');
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return list;
-  });
-  const [view, setView] = useState<ViewMode>({ type: 'projects' });
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [view, setView] = useState<ViewMode>({ type: 'home' });
 
   const [booting, setBooting] = useState(true);
-  const [authEnabled, setAuthEnabled] = useState(false);
   const [googleClientId, setGoogleClientId] = useState('');
+  const [appleConfigured, setAppleConfigured] = useState(false);
+  const [huaweiConfigured, setHuaweiConfigured] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [aiReady, setAiReady] = useState(false);
 
+  const [preferredPlan, setPreferredPlan] = useState<'monthly_trial' | 'annual'>('annual');
   const [aiLoadingId, setAiLoadingId] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [pendingHashImport, setPendingHashImport] = useState<Project[] | null>(() =>
@@ -202,7 +236,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), toast.undoAction ? 5500 : 3200);
+    const t = window.setTimeout(() => setToast(null), toast.undoAction ? 5500 : 3500);
     return () => window.clearTimeout(t);
   }, [toast]);
 
@@ -210,33 +244,38 @@ export const App: React.FC = () => {
     typeof window !== 'undefined' &&
     (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
 
-  const syncFromCloud = useCallback(
-    async (extraToImport?: Project[] | null) => {
-      try {
-        const toPush = extraToImport && extraToImport.length > 0 ? extraToImport : null;
-        if (toPush) {
-          await importCloudProjects(toPush);
-          window.history.replaceState(null, '', window.location.pathname + window.location.search);
-          setPendingHashImport(null);
-          showToast({ message: `تم نقل ${toPush.length} مشروع إلى حسابكِ السحابي بنجاح.` });
-        }
-
-        const data = await fetchCloudProjects();
-        if (!data.cloudEnabled) return;
-        if (data.projects.length > 0) {
-          setProjects(data.projects);
-        } else {
-          const local = loadLocalProjects().filter((p) => !p.id.startsWith('sample_'));
-          if (local.length > 0) {
-            await importCloudProjects(local);
-            setProjects(local);
-          } else {
-            setProjects([]);
-          }
-        }
-      } catch {
-        // keep local state if fetch fails
+  const loadUserWorkspace = useCallback(
+    async (
+      activeUser: AuthUser,
+      isCloud: boolean,
+      extraToImport?: Project[] | null
+    ) => {
+      if (!activeUser.isSubscribed) {
+        setProjects([]);
+        return;
       }
+
+      if (isCloud) {
+        try {
+          const toPush = extraToImport && extraToImport.length > 0 ? extraToImport : null;
+          if (toPush) {
+            await importCloudProjects(toPush);
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            setPendingHashImport(null);
+            showToast({ message: `تم نقل ${toPush.length} مشروع إلى حسابكِ السحابي بنجاح.` });
+          }
+
+          const data = await fetchCloudProjects();
+          if (data.cloudEnabled) {
+            setProjects(data.projects);
+            return;
+          }
+        } catch {
+          // fall back to local storage for user
+        }
+      }
+
+      setProjects(loadLocalProjectsForUser(activeUser.email));
     },
     [showToast]
   );
@@ -248,14 +287,22 @@ export const App: React.FC = () => {
     let active = true;
     fetchSessionStatus().then(async (status) => {
       if (!active) return;
-      setAuthEnabled(status.authEnabled);
       setGoogleClientId(status.googleClientId);
+      setAppleConfigured(status.appleConfigured);
+      setHuaweiConfigured(status.huaweiConfigured);
       setUser(status.user);
       setCloudEnabled(status.cloudEnabled);
       setAiReady(status.aiReady);
 
-      if (status.cloudEnabled && (!status.authEnabled || status.user)) {
-        await syncFromCloud(pendingHashImport);
+      if (status.user) {
+        if (status.user.isSubscribed) {
+          await loadUserWorkspace(status.user, status.cloudEnabled, pendingHashImport);
+          if (active) setView({ type: 'projects' });
+        } else {
+          if (active) setView({ type: 'plans', preferredPlan: 'annual' });
+        }
+      } else {
+        if (active) setView({ type: 'home' });
       }
       if (active) setBooting(false);
     });
@@ -263,21 +310,72 @@ export const App: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [syncFromCloud, pendingHashImport]);
+  }, [loadUserWorkspace, pendingHashImport]);
 
   useEffect(() => {
+    if (!user?.isSubscribed || cloudEnabled) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+      localStorage.setItem(storageKeyForUser(user.email), JSON.stringify(projects));
     } catch {
       // ignore
     }
-  }, [projects]);
+  }, [projects, user, cloudEnabled]);
 
-  const handleLoginSuccess = async (loggedInUser: AuthUser) => {
-    setUser(loggedInUser);
-    if (cloudEnabled) {
-      await syncFromCloud(pendingHashImport);
+  const handleJoinClick = (plan?: 'monthly_trial' | 'annual') => {
+    const nextPlan = plan ?? preferredPlan;
+    setPreferredPlan(nextPlan);
+    if (user) {
+      setView({ type: 'plans', preferredPlan: nextPlan });
+    } else {
+      setView({ type: 'auth', mode: 'register' });
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleAuthSuccess = async (loggedInUser: AuthUser) => {
+    setUser(loggedInUser);
+    if (loggedInUser.isSubscribed) {
+      await loadUserWorkspace(loggedInUser, cloudEnabled, pendingHashImport);
+      setView({ type: 'projects' });
+      showToast({ message: `أهلاً بعودتكِ ${loggedInUser.name}!` });
+    } else {
+      setView({ type: 'plans', preferredPlan });
+      showToast({ message: `تم تسجيل الحساب بنجاح — اختاري باقتكِ للمتابعة.` });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePlanActivated = async (updatedUser: AuthUser) => {
+    setUser(updatedUser);
+    await loadUserWorkspace(updatedUser, cloudEnabled, pendingHashImport);
+    setView({ type: 'projects' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast({
+      message:
+        updatedUser.plan === 'annual'
+          ? 'تم تفعيل الباقة السنوية الكاملة بنجاح — يمكنكِ إضافة عدد غير محدود من المشاريع!'
+          : 'تم تفعيل باقة التجربة الشهرية (35 ريال · مشروع واحد) بنجاح — ابدئي بمشروعكِ الآن!',
+    });
+  };
+
+  const handleOpenNewProject = () => {
+    if (!user?.isSubscribed) {
+      setView({ type: 'plans', preferredPlan });
+      return;
+    }
+    if (user.maxProjects !== null && projects.length >= user.maxProjects) {
+      setPreferredPlan('annual');
+      setView({ type: 'plans', preferredPlan: 'annual' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast({
+        message:
+          'باقة التجربة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط — يمكنكِ الترقية للباقة السنوية (285 ريال) لعدد غير محدود من المشاريع.',
+        tone: 'error',
+      });
+      return;
+    }
+    setView({ type: 'new' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleTransferToCloud = () => {
@@ -290,7 +388,10 @@ export const App: React.FC = () => {
   const handleLogout = async () => {
     await logoutSession();
     setUser(null);
-    setView({ type: 'projects' });
+    setProjects([]);
+    setView({ type: 'home' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast({ message: 'تم تسجيل الخروج بنجاح.' });
   };
 
   const triggerAiReviewForProject = async (targetProject: Project) => {
@@ -303,7 +404,7 @@ export const App: React.FC = () => {
         prev.map((p) => (p.id === targetProject.id ? updatedProject : p))
       );
       if (cloudEnabled) {
-        void saveCloudProject(updatedProject);
+        void saveCloudProject(updatedProject).catch(() => {});
       }
       showToast({ message: 'اكتملت مراجعة الذكاء الاصطناعي وتم تحديث القصة والميزان.' });
     } catch (err: unknown) {
@@ -313,16 +414,34 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleSaveProject = (project: Project, shouldTriggerAi: boolean) => {
-    setProjects((prev) => {
-      const exists = prev.some((p) => p.id === project.id);
-      return exists
-        ? prev.map((p) => (p.id === project.id ? project : p))
-        : [project, ...prev];
-    });
-    if (cloudEnabled) {
-      void saveCloudProject(project);
+  const handleSaveProject = async (project: Project, shouldTriggerAi: boolean) => {
+    const isExisting = projects.some((p) => p.id === project.id);
+    if (!isExisting && user && user.maxProjects !== null && projects.length >= user.maxProjects) {
+      setPreferredPlan('annual');
+      setView({ type: 'plans', preferredPlan: 'annual' });
+      showToast({
+        message:
+          'باقة التجربة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط — يمكنكِ الترقية للباقة السنوية (285 ريال) لمشاريع غير محدودة.',
+        tone: 'error',
+      });
+      return;
     }
+
+    if (cloudEnabled) {
+      try {
+        await saveCloudProject(project);
+      } catch (err: unknown) {
+        showToast({
+          message: err instanceof Error ? err.message : 'تعذر حفظ المشروع في السحابة.',
+          tone: 'error',
+        });
+        return;
+      }
+    }
+
+    setProjects((prev) =>
+      isExisting ? prev.map((p) => (p.id === project.id ? project : p)) : [project, ...prev]
+    );
     setAiError(null);
     setView({ type: 'details', projectId: project.id });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -368,7 +487,7 @@ export const App: React.FC = () => {
     setProjects((prev) => prev.map((p) => (p.id === projectId ? updatedProject : p)));
 
     if (cloudEnabled) {
-      void saveCloudProject(updatedProject);
+      void saveCloudProject(updatedProject).catch(() => {});
     }
 
     if (withUndoToast) {
@@ -382,7 +501,7 @@ export const App: React.FC = () => {
             prev.map((p) => (p.id === projectId ? previousProject : p))
           );
           if (cloudEnabled) {
-            void saveCloudProject(previousProject);
+            void saveCloudProject(previousProject).catch(() => {});
           }
           setToast(null);
         },
@@ -407,7 +526,7 @@ export const App: React.FC = () => {
       undoAction: () => {
         setProjects((prev) => [deleted, ...prev]);
         if (cloudEnabled) {
-          void saveCloudProject(deleted);
+          void saveCloudProject(deleted).catch(() => {});
         }
         setToast(null);
       },
@@ -415,10 +534,22 @@ export const App: React.FC = () => {
   };
 
   const handleImportProjects = async (incoming: Project[]) => {
-    const valid = incoming.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string');
+    let valid = incoming.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string');
     if (valid.length === 0) {
       showToast({ message: 'لم يتم العثور على مشاريع صالحة داخل الملف.', tone: 'error' });
       return;
+    }
+
+    if (user?.maxProjects !== null && user?.maxProjects !== undefined) {
+      const remaining = Math.max(0, user.maxProjects - projects.length);
+      if (remaining === 0) {
+        showToast({
+          message: 'باقة التجربة الشهرية تتيح مشروعاً واحداً فقط — يرجى الترقية للباقة السنوية لاستيراد مشاريع إضافية.',
+          tone: 'error',
+        });
+        return;
+      }
+      valid = valid.slice(0, remaining);
     }
 
     setProjects((prev) => {
@@ -444,9 +575,7 @@ export const App: React.FC = () => {
     );
   }
 
-  if (authEnabled && !user) {
-    return <LoginScreen googleClientId={googleClientId} onSuccess={handleLoginSuccess} />;
-  }
+  const isSubscribed = Boolean(user?.isSubscribed);
 
   const activeDetailsProject =
     view.type === 'details' ? projects.find((p) => p.id === view.projectId) ?? null : null;
@@ -468,7 +597,10 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="nav-brand"
-            onClick={() => setView({ type: 'projects' })}
+            onClick={() => {
+              setView({ type: 'home' });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             aria-label="العودة إلى الرئيسية — ميزان"
           >
             <span className="nav-logo-wrap" aria-hidden="true">
@@ -478,83 +610,168 @@ export const App: React.FC = () => {
           </button>
 
           <nav className="nav-links" aria-label="التنقل الرئيسي">
+            {/* Home link is always visible */}
             <button
               type="button"
-              className={`nav-tab ${view.type === 'projects' || view.type === 'details' ? 'active' : ''}`}
-              aria-current={view.type === 'projects' || view.type === 'details' ? 'page' : undefined}
-              onClick={() => setView({ type: 'projects' })}
-            >
-              <FolderKanban size={16} aria-hidden="true" />
-              <span>المشاريع</span>
-              <span className="nav-count">{projects.length}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`nav-tab ${view.type === 'new' ? 'active' : ''}`}
-              aria-current={view.type === 'new' ? 'page' : undefined}
+              className={`nav-tab ${view.type === 'home' ? 'active' : ''}`}
+              aria-current={view.type === 'home' ? 'page' : undefined}
               onClick={() => {
-                setView({ type: 'new' });
+                setView({ type: 'home' });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >
-              <PlusCircle size={16} aria-hidden="true" />
-              <span>مشروع جديد</span>
+              <Home size={16} aria-hidden="true" />
+              <span>الرئيسية</span>
             </button>
 
-            <button
-              type="button"
-              className={`nav-tab ${view.type === 'products' ? 'active' : ''}`}
-              aria-current={view.type === 'products' ? 'page' : undefined}
-              onClick={() => {
-                setView({ type: 'products' });
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            >
-              <ShoppingBag size={16} aria-hidden="true" />
-              <span>المنتجات</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn-icon-subtle nav-help-btn"
-              onClick={() => setHelpOpen(true)}
-              title="كيف تستخدمين التطبيق؟"
-              aria-label="مساعدة — كيف تستخدمين ميزان"
-            >
-              <HelpCircle size={17} aria-hidden="true" />
-            </button>
-
-            {user && (
-              <div className="nav-user-pill" title={user.email}>
-                {user.picture && (
-                  <img
-                    src={user.picture}
-                    alt={`صورة ${user.name}`}
-                    className="nav-avatar"
-                    referrerPolicy="no-referrer"
-                  />
-                )}
+            {/* SUBSCRIBED MEMBER NAV: Projects + New Project + Help + Logout */}
+            {isSubscribed && user && (
+              <>
                 <button
                   type="button"
-                  className="nav-logout-btn"
-                  onClick={handleLogout}
-                  title="تسجيل الخروج"
-                  aria-label="تسجيل الخروج"
+                  className={`nav-tab ${view.type === 'projects' || view.type === 'details' ? 'active' : ''}`}
+                  aria-current={view.type === 'projects' || view.type === 'details' ? 'page' : undefined}
+                  onClick={() => setView({ type: 'projects' })}
+                >
+                  <FolderKanban size={16} aria-hidden="true" />
+                  <span>المشاريع</span>
+                  <span className="nav-count">{projects.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`nav-tab ${view.type === 'new' ? 'active' : ''}`}
+                  aria-current={view.type === 'new' ? 'page' : undefined}
+                  onClick={handleOpenNewProject}
+                >
+                  <PlusCircle size={16} aria-hidden="true" />
+                  <span>مشروع جديد</span>
+                </button>
+
+                {user.plan === 'monthly_trial' && (
+                  <button
+                    type="button"
+                    className={`nav-plan-pill ${view.type === 'plans' ? 'active' : ''}`}
+                    onClick={() => {
+                      setPreferredPlan('annual');
+                      setView({ type: 'plans', preferredPlan: 'annual' });
+                    }}
+                    title="باقة التجربة الشهرية (مشروع واحد) — اضغطي للترقية للباقة السنوية"
+                  >
+                    تجربة شهر · ترقية
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="btn-icon-subtle nav-help-btn"
+                  onClick={() => setHelpOpen(true)}
+                  title="كيف تستخدمين التطبيق؟"
+                  aria-label="مساعدة — كيف تستخدمين ميزان"
+                >
+                  <HelpCircle size={17} aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  className="nav-tab nav-logout-tab"
+                  onClick={() => void handleLogout()}
+                  title={`تسجيل الخروج (${user.email})`}
                 >
                   <LogOut size={15} aria-hidden="true" />
+                  <span>تسجيل الخروج</span>
                 </button>
-              </div>
+              </>
+            )}
+
+            {/* LOGGED IN BUT NOT PAID YET: Plans + Logout */}
+            {user && !isSubscribed && (
+              <>
+                <button
+                  type="button"
+                  className={`nav-tab ${view.type === 'plans' ? 'active' : ''}`}
+                  aria-current={view.type === 'plans' ? 'page' : undefined}
+                  onClick={() => setView({ type: 'plans', preferredPlan })}
+                >
+                  <CreditCard size={16} aria-hidden="true" />
+                  <span>الباقات والدفع</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="nav-tab nav-logout-tab"
+                  onClick={() => void handleLogout()}
+                >
+                  <LogOut size={15} aria-hidden="true" />
+                  <span>تسجيل الخروج</span>
+                </button>
+              </>
+            )}
+
+            {/* VISITOR (NOT LOGGED IN): Login + Join Now */}
+            {!user && (
+              <>
+                <button
+                  type="button"
+                  className={`nav-tab ${view.type === 'auth' && view.mode === 'login' ? 'active' : ''}`}
+                  onClick={() => {
+                    setView({ type: 'auth', mode: 'login' });
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                >
+                  <LogIn size={16} aria-hidden="true" />
+                  <span>تسجيل الدخول</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn-primary nav-join-btn"
+                  onClick={() => handleJoinClick()}
+                >
+                  <UserPlus size={15} aria-hidden="true" />
+                  <span>انضم الآن</span>
+                </button>
+              </>
             )}
           </nav>
         </div>
       </header>
 
       <main id="main-content" tabIndex={-1} className="page-container">
-        {view.type === 'projects' && (
+        {view.type === 'home' && (
+          <HomeLandingView
+            user={user}
+            onJoinClick={handleJoinClick}
+            onGoToProjects={() => {
+              setView({ type: 'projects' });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {view.type === 'auth' && !user && (
+          <LoginScreen
+            googleClientId={googleClientId}
+            appleConfigured={appleConfigured}
+            huaweiConfigured={huaweiConfigured}
+            initialMode={view.mode}
+            onSuccess={(u) => void handleAuthSuccess(u)}
+            onBackHome={() => setView({ type: 'home' })}
+          />
+        )}
+
+        {view.type === 'plans' && user && (
+          <PlansCheckoutView
+            user={user}
+            initialPlan={view.preferredPlan ?? preferredPlan}
+            onActivated={(u) => void handlePlanActivated(u)}
+          />
+        )}
+
+        {view.type === 'projects' && isSubscribed && (
           <ProjectsListView
             projects={projects}
-            showTransferToCloud={isLocalhost}
+            showTransferToCloud={isLocalhost && user?.email === 'wr.maymunah@gmail.com'}
             onTransferToCloud={handleTransferToCloud}
             onOpenDetails={(projectId) => {
               setAiError(null);
@@ -565,21 +782,18 @@ export const App: React.FC = () => {
               handleToggleItemOnProject(projectId, itemId, true)
             }
             onRequestDeleteProject={(proj) => setProjectToDelete(proj)}
-            onCreateNew={() => {
-              setView({ type: 'new' });
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onCreateNew={handleOpenNewProject}
             onImportProjects={(list) => void handleImportProjects(list)}
             onImportError={(msg) => showToast({ message: msg, tone: 'error' })}
           />
         )}
 
-        {view.type === 'new' && (
+        {view.type === 'new' && isSubscribed && (
           <NewProjectWizard
             key={editingProject?.id ?? 'brand_new'}
             editingProject={editingProject}
             aiReady={aiReady}
-            onComplete={handleSaveProject}
+            onComplete={(proj, runAi) => void handleSaveProject(proj, runAi)}
             onCancel={() =>
               editingProject
                 ? setView({ type: 'details', projectId: editingProject.id })
@@ -588,7 +802,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        {view.type === 'details' && activeDetailsProject && (
+        {view.type === 'details' && isSubscribed && activeDetailsProject && (
           <ProjectDetailsView
             project={activeDetailsProject}
             aiReady={aiReady}
@@ -605,8 +819,6 @@ export const App: React.FC = () => {
             onRunAiReview={() => void triggerAiReviewForProject(activeDetailsProject)}
           />
         )}
-
-        {view.type === 'products' && <ProductsView />}
       </main>
 
       {projectToDelete && (
@@ -632,7 +844,11 @@ export const App: React.FC = () => {
           <div className={`toast-bar ${toast.tone === 'error' ? 'error' : ''}`}>
             <span>{toast.message}</span>
             {toast.undoAction && (
-              <button type="button" className="toast-undo-btn" onClick={toast.undoAction}>
+              <button
+                type="button"
+                className="toast-undo-btn"
+                onClick={toast.undoAction}
+              >
                 <Undo2 size={14} aria-hidden="true" />
                 تراجع
               </button>

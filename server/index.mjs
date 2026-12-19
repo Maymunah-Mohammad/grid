@@ -27,7 +27,9 @@ const PORT = Number(process.env.PORT || 3011);
 const IS_PROD = process.env.NODE_ENV === 'production';
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
-const ALLOWED_EMAILS = (process.env.ALLOWED_EMAILS || '')
+const APPLE_CLIENT_ID = (process.env.APPLE_CLIENT_ID || '').trim();
+const HUAWEI_CLIENT_ID = (process.env.HUAWEI_CLIENT_ID || '').trim();
+const OWNER_EMAILS = (process.env.ALLOWED_EMAILS || process.env.OWNER_EMAILS || '')
   .split(',')
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
@@ -39,12 +41,138 @@ const SESSION_SECRET =
     .digest('hex');
 
 const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
+const LOCAL_USERS_PATH = path.join(__dirname, '.local-users.json');
 
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 
 // PostgreSQL pool (enabled when DATABASE_URL is provided on Railway)
 let pool = null;
 let dbReady = false;
+
+function readLocalUsers() {
+  try {
+    if (fs.existsSync(LOCAL_USERS_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(LOCAL_USERS_PATH, 'utf-8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // ignore corrupt local file
+  }
+  return {};
+}
+
+function writeLocalUsers(map) {
+  try {
+    fs.writeFileSync(LOCAL_USERS_PATH, JSON.stringify(map, null, 2), 'utf-8');
+  } catch {
+    // ignore local write errors
+  }
+}
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, expectedHex] = storedHash.split(':');
+  const actualBuf = crypto.scryptSync(password, salt, 64);
+  const expectedBuf = Buffer.from(expectedHex, 'hex');
+  return actualBuf.length === expectedBuf.length && crypto.timingSafeEqual(actualBuf, expectedBuf);
+}
+
+function formatPublicUser(record) {
+  if (!record) return null;
+  const email = String(record.email || '').toLowerCase();
+  const isOwner = OWNER_EMAILS.includes(email);
+  const plan = isOwner && (!record.plan || record.plan === 'none') ? 'annual' : record.plan || 'none';
+  const planExpiresAt = record.plan_expires_at || record.planExpiresAt || null;
+  const notExpired = !planExpiresAt || Date.parse(planExpiresAt) > Date.now();
+  const isSubscribed = (plan === 'monthly_trial' || plan === 'annual') && notExpired;
+  const maxProjects = isSubscribed ? (plan === 'annual' ? null : 1) : 0;
+
+  return {
+    email,
+    name: record.name || email,
+    picture: record.picture || '',
+    provider: record.provider || 'email',
+    plan: isSubscribed ? plan : 'none',
+    planExpiresAt: isSubscribed ? planExpiresAt : null,
+    isSubscribed,
+    maxProjects,
+  };
+}
+
+async function getUserByEmail(rawEmail) {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  if (!email) return null;
+  if (dbReady && pool) {
+    const res = await pool.query('SELECT * FROM grid_users WHERE email = $1', [email]);
+    return res.rows[0] || null;
+  }
+  const map = readLocalUsers();
+  return map[email] || null;
+}
+
+async function upsertUser(user) {
+  const email = String(user.email || '').trim().toLowerCase();
+  const isOwner = OWNER_EMAILS.includes(email);
+  const existing = await getUserByEmail(email);
+  const nextPlan =
+    user.plan !== undefined
+      ? user.plan
+      : existing?.plan && existing.plan !== 'none'
+        ? existing.plan
+        : isOwner
+          ? 'annual'
+          : 'none';
+  const nextExpires =
+    user.planExpiresAt !== undefined
+      ? user.planExpiresAt
+      : existing?.plan_expires_at || existing?.planExpiresAt || null;
+
+  const record = {
+    email,
+    name: user.name || existing?.name || email,
+    picture: user.picture ?? existing?.picture ?? '',
+    provider: user.provider || existing?.provider || 'email',
+    password_hash: user.passwordHash ?? existing?.password_hash ?? null,
+    plan: nextPlan,
+    plan_expires_at: nextExpires,
+  };
+
+  if (dbReady && pool) {
+    await pool.query(
+      `INSERT INTO grid_users (email, name, picture, provider, password_hash, plan, plan_expires_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+       ON CONFLICT (email) DO UPDATE SET
+         name = EXCLUDED.name,
+         picture = COALESCE(NULLIF(EXCLUDED.picture, ''), grid_users.picture),
+         provider = EXCLUDED.provider,
+         password_hash = COALESCE(EXCLUDED.password_hash, grid_users.password_hash),
+         plan = EXCLUDED.plan,
+         plan_expires_at = EXCLUDED.plan_expires_at,
+         updated_at = NOW()`,
+      [
+        record.email,
+        record.name,
+        record.picture,
+        record.provider,
+        record.password_hash,
+        record.plan,
+        record.plan_expires_at,
+      ]
+    );
+    return await getUserByEmail(email);
+  }
+
+  const map = readLocalUsers();
+  map[email] = record;
+  writeLocalUsers(map);
+  return record;
+}
 
 async function initDatabase() {
   if (!DATABASE_URL) return;
@@ -58,6 +186,17 @@ async function initDatabase() {
           : { rejectUnauthorized: false },
     });
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS grid_users (
+        email TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        picture TEXT NOT NULL DEFAULT '',
+        provider TEXT NOT NULL DEFAULT 'email',
+        password_hash TEXT,
+        plan TEXT NOT NULL DEFAULT 'none',
+        plan_expires_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
       CREATE TABLE IF NOT EXISTS grid_projects (
         id TEXT PRIMARY KEY,
         owner_email TEXT NOT NULL,
@@ -73,7 +212,7 @@ async function initDatabase() {
     `);
 
     // One-time seed for the user's Pilates Studio project in cloud PostgreSQL
-    const primaryOwner = ALLOWED_EMAILS[0];
+    const primaryOwner = OWNER_EMAILS[0];
     if (primaryOwner) {
       const seedRes = await pool.query(
         'SELECT 1 FROM grid_seeds WHERE seed_key = $1',
@@ -104,7 +243,7 @@ async function initDatabase() {
     }
 
     dbReady = true;
-    console.log('[db] PostgreSQL connected and grid_projects table ready.');
+    console.log('[db] PostgreSQL connected and grid_users + grid_projects tables ready.');
   } catch (err) {
     console.error('[db] Failed to initialize PostgreSQL:', err);
     dbReady = false;
@@ -135,11 +274,8 @@ function verifySession(token) {
     if (!parsed?.email || typeof parsed.exp !== 'number' || Date.now() > parsed.exp) {
       return null;
     }
-    if (ALLOWED_EMAILS.length > 0 && !ALLOWED_EMAILS.includes(parsed.email.toLowerCase())) {
-      return null;
-    }
     return {
-      email: parsed.email,
+      email: parsed.email.toLowerCase(),
       name: parsed.name || parsed.email,
       picture: parsed.picture || '',
     };
@@ -148,23 +284,59 @@ function verifySession(token) {
   }
 }
 
-function getSessionUser(req) {
-  const token = req.cookies?.[COOKIE_NAME];
-  return verifySession(token);
+function setSessionCookie(res, user) {
+  const token = signSession({
+    email: user.email,
+    name: user.name,
+    picture: user.picture || '',
+    exp: Date.now() + SESSION_MAX_AGE_MS,
+  });
+  res.cookie(COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: IS_PROD,
+    sameSite: 'lax',
+    maxAge: SESSION_MAX_AGE_MS,
+    path: '/',
+  });
 }
 
-function requireAuthIfEnabled(req, res, next) {
-  if (!GOOGLE_CLIENT_ID) {
-    // Auth not configured yet -> allow local/fallback mode under default owner
-    req.user = { email: ALLOWED_EMAILS[0] || 'local@user', name: 'المستخدم', picture: '' };
+async function resolveSessionUser(req) {
+  const raw = verifySession(req.cookies?.[COOKIE_NAME]);
+  if (!raw) return null;
+  const record = await getUserByEmail(raw.email);
+  if (record) return formatPublicUser(record);
+  const created = await upsertUser({
+    email: raw.email,
+    name: raw.name,
+    picture: raw.picture,
+    provider: 'google',
+  });
+  return formatPublicUser(created);
+}
+
+async function requireAuth(req, res, next) {
+  try {
+    const user = await resolveSessionUser(req);
+    if (!user) {
+      return res.status(401).json({ error: 'يرجى تسجيل الدخول أولاً.' });
+    }
+    req.user = user;
     return next();
+  } catch (err) {
+    console.error('[auth] Session resolve error:', err);
+    return res.status(500).json({ error: 'تعذر التحقق من الجلسة.' });
   }
-  const user = getSessionUser(req);
-  if (!user) {
-    return res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب Google أولاً.' });
-  }
-  req.user = user;
-  return next();
+}
+
+async function requireSubscribed(req, res, next) {
+  return requireAuth(req, res, () => {
+    if (!req.user?.isSubscribed) {
+      return res.status(402).json({
+        error: 'يرجى اختيار باقة وإتمام الاشتراك أولاً للوصول إلى المشاريع.',
+      });
+    }
+    return next();
+  });
 }
 
 // ==================== EXPRESS APP ====================
@@ -178,7 +350,8 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     db: dbReady,
-    auth: Boolean(GOOGLE_CLIENT_ID),
+    auth: true,
+    googleAuth: Boolean(GOOGLE_CLIENT_ID),
     ai: Boolean(GEMINI_API_KEY),
   });
 });
@@ -189,22 +362,90 @@ app.get('/api/ai-status', (_req, res) => {
 });
 
 // Auth status
-app.get('/api/auth/me', (req, res) => {
-  const authEnabled = Boolean(GOOGLE_CLIENT_ID);
-  const user = authEnabled ? getSessionUser(req) : null;
-  res.json({
-    authEnabled,
-    googleClientId: GOOGLE_CLIENT_ID,
-    user,
-    cloudEnabled: dbReady,
-    aiReady: Boolean(GEMINI_API_KEY),
-  });
+app.get('/api/auth/me', async (req, res) => {
+  try {
+    const user = await resolveSessionUser(req);
+    res.json({
+      authEnabled: true,
+      googleClientId: GOOGLE_CLIENT_ID,
+      appleConfigured: Boolean(APPLE_CLIENT_ID),
+      huaweiConfigured: Boolean(HUAWEI_CLIENT_ID),
+      user,
+      cloudEnabled: dbReady,
+      aiReady: Boolean(GEMINI_API_KEY),
+    });
+  } catch (err) {
+    console.error('[auth] /me error:', err);
+    res.status(500).json({ error: 'تعذر قراءة حالة الجلسة.' });
+  }
+});
+
+// Email + Password Registration
+app.post('/api/auth/register', async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  if (!name || name.length < 2) {
+    return res.status(400).json({ error: 'يرجى كتابة الاسم الكامل.' });
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'يرجى إدخال بريد إلكتروني صحيح.' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.' });
+  }
+
+  try {
+    const existing = await getUserByEmail(email);
+    if (existing) {
+      return res.status(409).json({
+        error: 'هذا البريد مسجّل مسبقاً — يرجى تسجيل الدخول به أو استخدام بريد آخر.',
+      });
+    }
+
+    const record = await upsertUser({
+      email,
+      name,
+      provider: 'email',
+      passwordHash: hashPassword(password),
+    });
+    const publicUser = formatPublicUser(record);
+    setSessionCookie(res, publicUser);
+    return res.status(201).json({ user: publicUser });
+  } catch (err) {
+    console.error('[auth] register error:', err);
+    return res.status(500).json({ error: 'تعذر إنشاء الحساب حالياً.' });
+  }
+});
+
+// Email + Password Login
+app.post('/api/auth/login', async (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  if (!email || !password) {
+    return res.status(400).json({ error: 'يرجى إدخال البريد الإلكتروني وكلمة المرور.' });
+  }
+
+  try {
+    const existing = await getUserByEmail(email);
+    if (!existing || !existing.password_hash || !verifyPassword(password, existing.password_hash)) {
+      return res.status(401).json({ error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' });
+    }
+    const publicUser = formatPublicUser(existing);
+    setSessionCookie(res, publicUser);
+    return res.json({ user: publicUser });
+  } catch (err) {
+    console.error('[auth] login error:', err);
+    return res.status(500).json({ error: 'تعذر تسجيل الدخول حالياً.' });
+  }
 });
 
 // Verify Google Sign-In ID Token
 app.post('/api/auth/google', async (req, res) => {
   if (!googleClient || !GOOGLE_CLIENT_ID) {
-    return res.status(400).json({ error: 'لم يتم تفعيل تسجيل الدخول بـ Google على الخادم بعد.' });
+    return res.status(400).json({ error: 'لم يتم تفعيل تسجيل الدخول بـ Google على هذا الخادم المحلي.' });
   }
 
   const credential = typeof req.body?.credential === 'string' ? req.body.credential.trim() : '';
@@ -223,35 +464,15 @@ app.post('/api/auth/google', async (req, res) => {
     }
 
     const email = payload.email.toLowerCase();
-    if (ALLOWED_EMAILS.length > 0 && !ALLOWED_EMAILS.includes(email)) {
-      return res.status(403).json({
-        error: 'هذا التطبيق خاص ومقتصر على الحساب المصرّح له فقط.',
-      });
-    }
-
-    const sessionUser = {
+    const record = await upsertUser({
       email,
       name: payload.name || email,
       picture: payload.picture || '',
-      exp: Date.now() + SESSION_MAX_AGE_MS,
-    };
-
-    const token = signSession(sessionUser);
-    res.cookie(COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: IS_PROD,
-      sameSite: 'lax',
-      maxAge: SESSION_MAX_AGE_MS,
-      path: '/',
+      provider: 'google',
     });
-
-    return res.json({
-      user: {
-        email: sessionUser.email,
-        name: sessionUser.name,
-        picture: sessionUser.picture,
-      },
-    });
+    const publicUser = formatPublicUser(record);
+    setSessionCookie(res, publicUser);
+    return res.json({ user: publicUser });
   } catch (err) {
     console.error('[auth] Google token verification failed:', err);
     return res.status(401).json({ error: 'فشل التحقق من جلسة Google. حاولي مرة أخرى.' });
@@ -263,8 +484,36 @@ app.post('/api/auth/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
+// ==================== BILLING / SUBSCRIPTION ACTIVATION ====================
+app.post('/api/billing/activate', requireAuth, async (req, res) => {
+  const plan = req.body?.plan === 'annual' ? 'annual' : req.body?.plan === 'monthly_trial' ? 'monthly_trial' : null;
+  if (!plan) {
+    return res.status(400).json({ error: 'يرجى اختيار باقة صالحة (الشهرية أو السنوية).' });
+  }
+
+  const durationDays = plan === 'annual' ? 365 : 30;
+  const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+
+  try {
+    const updated = await upsertUser({
+      email: req.user.email,
+      name: req.user.name,
+      picture: req.user.picture,
+      provider: req.user.provider,
+      plan,
+      planExpiresAt: expiresAt,
+    });
+    const publicUser = formatPublicUser(updated);
+    setSessionCookie(res, publicUser);
+    return res.json({ user: publicUser });
+  } catch (err) {
+    console.error('[billing] activate error:', err);
+    return res.status(500).json({ error: 'تعذر تفعيل الباقة حالياً.' });
+  }
+});
+
 // ==================== CLOUD PROJECTS CRUD ====================
-app.get('/api/projects', requireAuthIfEnabled, async (req, res) => {
+app.get('/api/projects', requireSubscribed, async (req, res) => {
   if (!dbReady || !pool) {
     return res.json({ projects: [], cloudEnabled: false });
   }
@@ -283,7 +532,7 @@ app.get('/api/projects', requireAuthIfEnabled, async (req, res) => {
   }
 });
 
-app.put('/api/projects/:id', requireAuthIfEnabled, async (req, res) => {
+app.put('/api/projects/:id', requireSubscribed, async (req, res) => {
   if (!dbReady || !pool) {
     return res.json({ ok: true, cloudEnabled: false });
   }
@@ -300,6 +549,20 @@ app.put('/api/projects/:id', requireAuthIfEnabled, async (req, res) => {
       return res.status(403).json({ error: 'غير مصرّح بتعديل هذا المشروع.' });
     }
 
+    // Enforce 1-project limit for monthly trial plan when creating a new project
+    if (existing.rows.length === 0 && req.user.maxProjects !== null) {
+      const countRes = await pool.query(
+        'SELECT COUNT(*)::int AS cnt FROM grid_projects WHERE owner_email = $1',
+        [req.user.email]
+      );
+      if ((countRes.rows[0]?.cnt ?? 0) >= req.user.maxProjects) {
+        return res.status(403).json({
+          error:
+            'باقة التجربة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط. يمكنكِ الترقية إلى الباقة السنوية (285 ريال) لعدد غير محدود من المشاريع.',
+        });
+      }
+    }
+
     await pool.query(
       `INSERT INTO grid_projects (id, owner_email, data, updated_at)
        VALUES ($1, $2, $3::jsonb, NOW())
@@ -313,7 +576,7 @@ app.put('/api/projects/:id', requireAuthIfEnabled, async (req, res) => {
   }
 });
 
-app.post('/api/projects/import', requireAuthIfEnabled, async (req, res) => {
+app.post('/api/projects/import', requireSubscribed, async (req, res) => {
   if (!dbReady || !pool) {
     return res.json({ imported: 0, cloudEnabled: false });
   }
@@ -339,7 +602,7 @@ app.post('/api/projects/import', requireAuthIfEnabled, async (req, res) => {
   }
 });
 
-app.delete('/api/projects/:id', requireAuthIfEnabled, async (req, res) => {
+app.delete('/api/projects/:id', requireSubscribed, async (req, res) => {
   if (!dbReady || !pool) {
     return res.json({ ok: true, cloudEnabled: false });
   }
@@ -430,7 +693,7 @@ async function createInteractionWithFallback(ai, buildParams) {
 }
 
 // ==================== GEMINI AI REVIEW ENDPOINT ====================
-app.post('/api/analyze-grid', requireAuthIfEnabled, async (req, res) => {
+app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
   if (!GEMINI_API_KEY) {
     return res.status(400).json({
       error: 'لم يتم إعداد مفتاح GEMINI_API_KEY على الخادم بعد.',

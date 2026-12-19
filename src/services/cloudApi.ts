@@ -1,14 +1,23 @@
 import type { Project } from '../types/project';
 
+export type SubscriptionPlan = 'none' | 'monthly_trial' | 'annual';
+
 export interface AuthUser {
   email: string;
   name: string;
-  picture: string;
+  picture?: string;
+  provider?: 'google' | 'apple' | 'huawei' | 'email';
+  plan: SubscriptionPlan;
+  planExpiresAt?: string | null;
+  isSubscribed: boolean;
+  maxProjects: number | null;
 }
 
 export interface SessionStatus {
   authEnabled: boolean;
   googleClientId: string;
+  appleConfigured: boolean;
+  huaweiConfigured: boolean;
   user: AuthUser | null;
   cloudEnabled: boolean;
   aiReady: boolean;
@@ -17,12 +26,14 @@ export interface SessionStatus {
 export async function fetchSessionStatus(): Promise<SessionStatus> {
   try {
     const res = await fetch('/api/auth/me', { credentials: 'include' });
-    if (!res.ok) throw new Error('status error');
+    if (!res.ok) throw new Error('status');
     return (await res.json()) as SessionStatus;
   } catch {
     return {
-      authEnabled: false,
+      authEnabled: true,
       googleClientId: '',
+      appleConfigured: false,
+      huaweiConfigured: false,
       user: null,
       cloudEnabled: false,
       aiReady: false,
@@ -30,11 +41,46 @@ export async function fetchSessionStatus(): Promise<SessionStatus> {
   }
 }
 
+export async function registerWithEmail(params: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<AuthUser> {
+  const res = await fetch('/api/auth/register', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const data = (await res.json()) as { user?: AuthUser; error?: string };
+  if (!res.ok || !data.user) {
+    throw new Error(data.error || 'تعذر إنشاء الحساب حالياً.');
+  }
+  return data.user;
+}
+
+export async function loginWithEmail(params: {
+  email: string;
+  password: string;
+}): Promise<AuthUser> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const data = (await res.json()) as { user?: AuthUser; error?: string };
+  if (!res.ok || !data.user) {
+    throw new Error(data.error || 'تعذر تسجيل الدخول.');
+  }
+  return data.user;
+}
+
 export async function verifyGoogleCredential(credential: string): Promise<AuthUser> {
   const res = await fetch('/api/auth/google', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ credential }),
   });
   const data = (await res.json()) as { user?: AuthUser; error?: string };
@@ -44,8 +90,28 @@ export async function verifyGoogleCredential(credential: string): Promise<AuthUs
   return data.user;
 }
 
+export async function activateSubscriptionPlan(
+  plan: 'monthly_trial' | 'annual'
+): Promise<AuthUser> {
+  const res = await fetch('/api/billing/activate', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ plan }),
+  });
+  const data = (await res.json()) as { user?: AuthUser; error?: string };
+  if (!res.ok || !data.user) {
+    throw new Error(data.error || 'تعذر تفعيل الباقة حالياً.');
+  }
+  return data.user;
+}
+
 export async function logoutSession(): Promise<void> {
-  await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {
+    // ignore
+  }
 }
 
 export async function fetchCloudProjects(): Promise<{
@@ -53,16 +119,29 @@ export async function fetchCloudProjects(): Promise<{
   cloudEnabled: boolean;
 }> {
   const res = await fetch('/api/projects', { credentials: 'include' });
-  if (!res.ok) throw new Error('تعذر تحميل المشاريع.');
+  if (!res.ok) throw new Error('فشل تحميل المشاريع من السحابة');
   return (await res.json()) as { projects: Project[]; cloudEnabled: boolean };
 }
 
 export async function saveCloudProject(project: Project): Promise<void> {
-  await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
+  const res = await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(project),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || 'تعذر حفظ المشروع في السحابة.');
+  }
+}
+
+export async function importCloudProjects(projects: Project[]): Promise<void> {
+  await fetch('/api/projects/import', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projects }),
   });
 }
 
@@ -71,16 +150,4 @@ export async function deleteCloudProject(projectId: string): Promise<void> {
     method: 'DELETE',
     credentials: 'include',
   });
-}
-
-export async function importCloudProjects(projects: Project[]): Promise<number> {
-  const res = await fetch('/api/projects/import', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({ projects }),
-  });
-  if (!res.ok) throw new Error('تعذر استيراد المشاريع.');
-  const data = (await res.json()) as { imported?: number };
-  return data.imported ?? 0;
 }
