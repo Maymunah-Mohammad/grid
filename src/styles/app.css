@@ -3261,8 +3261,8 @@ textarea {
 }
 
 .footer-brand-name {
-  font-size: 1.45rem;
-  top: -0.24em;
+  font-size: 1.65rem;
+  top: -0.26em;
 }
 
 .footer-tagline {
@@ -3309,8 +3309,14 @@ textarea {
 .footer-founder-group {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.65rem;
   flex-wrap: wrap;
+}
+
+.footer-credit-brand {
+  font-size: 1.25rem;
+  color: var(--navy);
+  top: -0.14em;
 }
 
 .footer-founder-credit {
