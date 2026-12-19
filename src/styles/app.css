@@ -3316,7 +3316,7 @@ textarea {
 .footer-credit-brand {
   font-size: 1.35rem;
   color: var(--navy);
-  top: -0.46em;
+  top: -15px;
 }
 
 .footer-founder-credit {
