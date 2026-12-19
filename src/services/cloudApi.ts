@@ -169,3 +169,19 @@ export async function submitToolFeedback(params: {
     throw new Error(data.error || 'تعذر إرسال التقييم حالياً.');
   }
 }
+
+export async function submitContactMessage(params: {
+  name: string;
+  email: string;
+  message: string;
+}): Promise<void> {
+  const res = await fetch('/api/contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || 'تعذر إرسال رسالتكِ حالياً.');
+  }
+}

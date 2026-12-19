@@ -43,6 +43,7 @@ const SESSION_SECRET =
 const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 const LOCAL_USERS_PATH = path.join(__dirname, '.local-users.json');
 const LOCAL_FEEDBACK_PATH = path.join(__dirname, '.local-feedback.json');
+const LOCAL_CONTACTS_PATH = path.join(__dirname, '.local-contacts.json');
 
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 
@@ -221,6 +222,13 @@ async function initDatabase() {
       );
       CREATE INDEX IF NOT EXISTS idx_grid_feedback_created
         ON grid_feedback (created_at DESC);
+      CREATE TABLE IF NOT EXISTS grid_contacts (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        message TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
 
     // One-time seed for the user's Pilates Studio project in cloud PostgreSQL
@@ -492,7 +500,12 @@ app.post('/api/auth/google', async (req, res) => {
 });
 
 app.post('/api/auth/logout', (_req, res) => {
-  res.clearCookie(COOKIE_NAME, { path: '/' });
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    secure: IS_PROD,
+    sameSite: 'lax',
+    path: '/',
+  });
   res.json({ ok: true });
 });
 
@@ -895,6 +908,57 @@ app.get('/api/feedback', requireAuth, async (req, res) => {
   } catch (err) {
     console.error('[feedback] list error:', err);
     return res.status(500).json({ error: 'تعذر قراءة التقييمات.' });
+  }
+});
+
+// ==================== PUBLIC CONTACT FORM ENDPOINT ====================
+app.post('/api/contact', async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 120) : '';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 160) : '';
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 2000) : '';
+
+  if (!name || name.length < 2) {
+    return res.status(400).json({ error: 'يرجى كتابة الاسم.' });
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'يرجى إدخال بريد إلكتروني صحيح.' });
+  }
+  if (!message || message.length < 5) {
+    return res.status(400).json({ error: 'يرجى كتابة رسالتكِ أولاً.' });
+  }
+
+  const entry = {
+    id: `msg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    name,
+    email,
+    message,
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    if (dbReady && pool) {
+      await pool.query(
+        `INSERT INTO grid_contacts (id, name, email, message, created_at)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [entry.id, entry.name, entry.email, entry.message, entry.createdAt]
+      );
+    } else {
+      let existing = [];
+      try {
+        if (fs.existsSync(LOCAL_CONTACTS_PATH)) {
+          existing = JSON.parse(fs.readFileSync(LOCAL_CONTACTS_PATH, 'utf-8'));
+          if (!Array.isArray(existing)) existing = [];
+        }
+      } catch {
+        existing = [];
+      }
+      existing.unshift(entry);
+      fs.writeFileSync(LOCAL_CONTACTS_PATH, JSON.stringify(existing, null, 2), 'utf-8');
+    }
+    return res.status(201).json({ ok: true });
+  } catch (err) {
+    console.error('[contact] save error:', err);
+    return res.status(500).json({ error: 'تعذر إرسال الرسالة حالياً. حاولي مرة أخرى.' });
   }
 });
 

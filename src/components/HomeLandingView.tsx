@@ -1,16 +1,20 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   Check,
   CheckCircle2,
   Compass,
+  Loader2,
+  Mail,
+  Send,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Target,
 } from 'lucide-react';
 import { analyzeProject } from '../engine/storyEngine';
-import type { AuthUser } from '../services/cloudApi';
+import { submitContactMessage, type AuthUser } from '../services/cloudApi';
 import type { Project } from '../types/project';
 import { BalanceGauge } from './BalanceGauge';
 import { StarPlot } from './StarPlot';
@@ -72,7 +76,36 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
   const goodAnalysis = useMemo(() => analyzeProject(GOOD_DEMO_PROJECT), []);
   const badAnalysis = useMemo(() => analyzeProject(BAD_DEMO_PROJECT), []);
 
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactMsg, setContactMsg] = useState('');
+  const [contactSending, setContactSending] = useState(false);
+  const [contactSent, setContactSent] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+
   const isSubscribed = Boolean(user?.isSubscribed);
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (contactSending) return;
+    setContactError(null);
+    setContactSending(true);
+    try {
+      await submitContactMessage({
+        name: contactName,
+        email: contactEmail,
+        message: contactMsg,
+      });
+      setContactSent(true);
+      setContactName('');
+      setContactEmail('');
+      setContactMsg('');
+    } catch (err: unknown) {
+      setContactError(err instanceof Error ? err.message : 'تعذر إرسال رسالتكِ حالياً.');
+    } finally {
+      setContactSending(false);
+    }
+  };
 
   const handlePlanCta = (plan: 'monthly_trial' | 'annual') => {
     if (isSubscribed && user?.plan === 'annual') {
@@ -339,6 +372,112 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               <ArrowLeft size={16} aria-hidden="true" />
             </button>
           </article>
+        </div>
+      </section>
+
+      {/* 5. Contact Section */}
+      <section
+        id="contact"
+        className="landing-section"
+        aria-labelledby="contact-heading"
+      >
+        <div className="landing-section-head">
+          <h2 id="contact-heading">التواصل معنا</h2>
+          <p>عندكِ استفسار عن «ميزان» أو الباقات أو اقتراح لتطوير الأداة؟ ارسلي لنا وسنرد عليكِ قريباً.</p>
+        </div>
+
+        <div className="contact-card">
+          {contactSent ? (
+            <div className="contact-sent-box" role="status" aria-live="polite">
+              <span className="soft-icon emerald" aria-hidden="true">
+                <CheckCircle2 size={20} />
+              </span>
+              <h3>تم استلام رسالتكِ بنجاح!</h3>
+              <p>شكراً لتواصلكِ مع فريق «ميزان»، سنعود لكِ على بريدكِ الإلكتروني في أقرب وقت.</p>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => setContactSent(false)}
+              >
+                إرسال رسالة أخرى
+              </button>
+            </div>
+          ) : (
+            <form className="contact-form" onSubmit={handleContactSubmit}>
+              <div className="contact-form-row">
+                <div className="form-field">
+                  <label htmlFor="contact-name">الاسم</label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    className="input-clean"
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="اكتبي اسمكِ"
+                    required
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="contact-email">البريد الإلكتروني</label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    dir="ltr"
+                    className="input-clean"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="contact-message">رسالتكِ</label>
+                <textarea
+                  id="contact-message"
+                  className="textarea-clean"
+                  rows={4}
+                  value={contactMsg}
+                  onChange={(e) => setContactMsg(e.target.value)}
+                  placeholder="اكتبي استفساركِ أو ملاحظتكِ هنا..."
+                  required
+                />
+              </div>
+
+              {contactError && (
+                <div className="login-error" role="alert">
+                  <ShieldAlert size={16} aria-hidden="true" />
+                  <span>{contactError}</span>
+                </div>
+              )}
+
+              <div className="contact-form-footer">
+                <span className="contact-note">
+                  <Mail size={14} aria-hidden="true" />
+                  بيانات تواصلكِ تُستخدم فقط للرد على استفساركِ.
+                </span>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={contactSending}
+                >
+                  {contactSending ? (
+                    <>
+                      <Loader2 size={15} className="spin" aria-hidden="true" />
+                      <span>جارٍ الإرسال...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send size={15} aria-hidden="true" />
+                      <span>إرسال الرسالة</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </section>
     </div>
