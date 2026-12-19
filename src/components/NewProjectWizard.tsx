@@ -91,7 +91,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
           }}
         >
           <span className="stepper-num">2</span>
-          <span>الـ 27 نقطة في The Grid</span>
+          <span>الـ 30 نقطة في ميزان</span>
         </button>
       </div>
 
@@ -171,7 +171,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               إلغاء
             </button>
             <button type="button" className="btn-primary" onClick={handleNextStep}>
-              التالي: الـ 27 نقطة
+              التالي: الـ 30 نقطة
               <ArrowLeft size={16} aria-hidden="true" />
             </button>
           </div>
@@ -191,7 +191,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               </p>
             </div>
             <span className="counter-badge" dir="ltr" aria-live="polite">
-              {checkedItems.length} / 27
+              {checkedItems.length} / 30
             </span>
           </div>
 

@@ -36,7 +36,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'my-grid-projects.json';
+    a.download = 'my-mizan-projects.json';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -55,7 +55,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
         onImportError?.('الملف لا يحتوي على مشاريع صالحة للاستيراد.');
       }
     } catch {
-      onImportError?.('تعذر قراءة الملف — يرجى اختيار ملف JSON تم تصديره من ميزان The Grid.');
+      onImportError?.('تعذر قراءة الملف — يرجى اختيار ملف JSON تم تصديره من ميزان.');
     } finally {
       e.target.value = '';
     }
@@ -65,7 +65,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
     return (
       <div className="empty-state-card">
         <h1 className="page-title">لا توجد مشاريع بعد</h1>
-        <p>ابدئي بإنشاء أول مشروع وحدّدي نقاط The Grid الـ 27 لترَي المخطط النجمي والميزان والقصة المتوقعة.</p>
+        <p>ابدئي بإنشاء أول مشروع وحدّدي نقاط ميزان الـ 30 لترَي المخطط النجمي والميزان والقصة المتوقعة.</p>
         <div className="empty-actions">
           <button type="button" className="btn-primary" onClick={onCreateNew}>
             <Plus size={16} />
@@ -147,7 +147,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                 <div className="proj-meta-top">
                   <span className="stage-pill">{STAGE_LABELS[project.stage].title}</span>
                   <span className="checked-count-tag" dir="ltr">
-                    {project.checkedItems.length}/27
+                    {project.checkedItems.length}/30
                   </span>
                 </div>
                 <h3 className="proj-name">{project.name}</h3>

@@ -33,6 +33,7 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'price',
       'competitive_advantage',
       'cash_reserves',
+      'tech_automation',
     ],
     premature: [
       'brand_appeal',
@@ -42,6 +43,7 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'legal_protection',
       'lag_complexity',
       'scalability',
+      'team_execution',
     ],
   },
   below_be: {
@@ -58,6 +60,7 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'retention',
       'cash_reserves',
       'agility_low_complexity',
+      'metrics_kpis',
     ],
     helpful: [
       'values_beliefs',
@@ -67,6 +70,7 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'volume',
       'bp_customers',
       'competitive_advantage',
+      'tech_automation',
     ],
     premature: ['capital_expenditure', 'legal_protection', 'lag_complexity', 'scalability'],
   },
@@ -84,6 +88,8 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'retention',
       'competitive_advantage',
       'cash_reserves',
+      'tech_automation',
+      'metrics_kpis',
     ],
     helpful: [
       'values_beliefs',
@@ -98,6 +104,7 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'legal_protection',
       'scalability',
       'agility_low_complexity',
+      'team_execution',
     ],
     premature: [],
   },
@@ -120,6 +127,9 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'competitive_advantage',
       'cash_reserves',
       'scalability',
+      'team_execution',
+      'tech_automation',
+      'metrics_kpis',
     ],
     helpful: [
       'values_beliefs',
@@ -162,6 +172,9 @@ const QUICK_WHY: Partial<Record<GridItemId, string>> = {
   cash_reserves: 'لحماية المشروع من أي تذبذب نقدي مفاجئ',
   scalability: 'لتجهيز الأنظمة لمضاعفة الطلب دون انهيار الجودة',
   agility_low_complexity: 'للحفاظ على سرعة التعديل والتعلّم',
+  team_execution: 'لتوزيع الأدوار وتوثيق التشغيل دون اعتماد كامل على شخص واحد',
+  tech_automation: 'لتسهيل الحجز والدفع الإلكتروني وإدارة الطلبات بسلاسة',
+  metrics_kpis: 'لمتابعة الإيراد والإشغال ونقطة التعادل بأرقام حقيقية شهرياً',
 };
 
 function clamp(v: number, min: number, max: number): number {
@@ -198,7 +211,7 @@ export function analyzeProject(project: Project): ProjectAnalysis {
     (boxScores.revenues + boxScores.bargaining_power + boxScores.costs) / 3
   );
   const longevityAvg = Math.round(
-    (boxScores.customer_base + boxScores.imitability + boxScores.adaptability) / 3
+    (boxScores.customer_base + boxScores.imitability + boxScores.adaptability + boxScores.readiness) / 4
   );
 
   // 2. Balance Score (0..100)
@@ -257,7 +270,7 @@ export function analyzeProject(project: Project): ProjectAnalysis {
   let storyTitle = `السيناريو المتوقع لمشروع «${name}»`;
 
   if (checked.size === 0) {
-    storyTitle = `لم تختاري أياً من الـ 27 نقطة بعد`;
+    storyTitle = `لم تختاري أياً من الـ 30 نقطة بعد`;
     storyParagraphs.push(
       `اختاري النقاط المتحققة حالياً في مشروع «${name}» حتى أرسم لكِ المخطط النجمي والميزان وأكتب لكِ القصة المتوقعة لمسار المشروع وما يجب تجنّبه الآن.`
     );

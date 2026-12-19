@@ -66,7 +66,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
             <h1 className="details-h1">{project.name}</h1>
             <span className="stage-pill">{STAGE_LABELS[project.stage].title}</span>
             <span className="checked-count-tag" dir="ltr">
-              {project.checkedItems.length}/27
+              {project.checkedItems.length}/30
             </span>
           </div>
           {project.idea && <p className="details-idea">{project.idea}</p>}
@@ -97,7 +97,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
           )}
           <button type="button" className="btn-outline" onClick={onEditChecklist}>
             <Edit3 size={15} aria-hidden="true" />
-            تعديل الـ 27 نقطة
+            تعديل الـ 30 نقطة
           </button>
         </div>
       </div>
@@ -137,7 +137,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
         </section>
 
         <section className="clean-card visual-card">
-          <h3 className="card-heading">المخطط النجمي (The Grid)</h3>
+          <h3 className="card-heading">المخطط النجمي (ميزان)</h3>
           <StarPlot analysis={analysis} size="full" />
         </section>
       </div>

@@ -12,7 +12,8 @@ export type GridBoxId =
   | 'costs'
   | 'customer_base'
   | 'imitability'
-  | 'adaptability';
+  | 'adaptability'
+  | 'readiness';
 
 export type GridItemId =
   // 1. Wants & Needs
@@ -50,11 +51,15 @@ export type GridItemId =
   // 9. Adaptability
   | 'cash_reserves'
   | 'scalability'
-  | 'agility_low_complexity';
+  | 'agility_low_complexity'
+  // 10. Operations & Metrics (New Mizan Pillar)
+  | 'team_execution'
+  | 'tech_automation'
+  | 'metrics_kpis';
 
 export interface GridItemDef {
   id: GridItemId;
-  number: number; // 1..27
+  number: number; // 1..30
   boxId: GridBoxId;
   titleAr: string;
   bookTerm: string;
@@ -63,7 +68,7 @@ export interface GridItemDef {
 
 export interface GridBoxDef {
   id: GridBoxId;
-  number: number; // 1..9
+  number: number; // 1..10
   row: GridRow;
   col: GridCol;
   titleAr: string;

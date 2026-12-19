@@ -8,7 +8,7 @@ export const ProductsView: React.FC = () => {
       <div className="page-intro">
         <div>
           <h1 className="page-title">المنتجات</h1>
-          <p className="page-sub">المراجع والأدوات المرتبطة بمصفوفة The Grid.</p>
+          <p className="page-sub">قراءات ومراجع استراتيجية مقترحة لتطوير مشروعكِ.</p>
         </div>
       </div>
 

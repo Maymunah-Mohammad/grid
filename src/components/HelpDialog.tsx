@@ -32,7 +32,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose }) => {
               <HelpCircle size={18} />
             </span>
             <h2 id="help-dialog-title" className="modal-heading">
-              كيف تستخدمين ميزان The Grid؟
+              كيف تستخدمين ميزان؟
             </h2>
           </div>
           <button
@@ -51,10 +51,10 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose }) => {
             <strong>أنشئي مشروعاً جديداً:</strong> اكتبي اسم المشروع وفكرته ومرحلته الحالية.
           </li>
           <li>
-            <strong>حدّدي النقاط الـ 27 بصدق:</strong> ضعي ✓ فقط على النقاط المتحققة فعلياً، واكتبي سطراً واحداً عن الدليل أو السبب.
+            <strong>حدّدي النقاط الـ 30 بصدق:</strong> ضعي ✓ فقط على النقاط المتحققة فعلياً، واكتبي سطراً واحداً عن الدليل أو السبب.
           </li>
           <li>
-            <strong>اقرئي النجمة والميزان والقصة:</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويرسم توازن مشروعكِ عبر مربعات The Grid التسعة، ويوضح ما يجب تجنّبه الآن.
+            <strong>اقرئي النجمة والميزان والقصة:</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويرسم توازن مشروعكِ عبر محاور ميزان العشرة، ويوضح ما يجب تجنّبه الآن.
           </li>
         </ol>
 

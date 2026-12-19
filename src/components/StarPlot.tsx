@@ -66,10 +66,10 @@ export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) =
         viewBox={`0 0 ${viewSize} ${viewSize}`}
         className={`star-svg ${size}`}
         role="img"
-        aria-label={`المخطط النجمي لمصفوفة The Grid — ${srDescription}`}
+        aria-label={`المخطط النجمي لمصفوفة ميزان — ${srDescription}`}
         aria-labelledby={`${titleId} ${descId}`}
       >
-        <title id={titleId}>المخطط النجمي لمصفوفة The Grid</title>
+        <title id={titleId}>المخطط النجمي لمصفوفة ميزان</title>
         <desc id={descId}>{srDescription}</desc>
 
         {rings.map((ring) => {

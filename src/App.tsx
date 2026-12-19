@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  FlaskConical,
   FolderKanban,
   HelpCircle,
   Loader2,
@@ -9,7 +8,6 @@ import {
   ShoppingBag,
   Undo2,
 } from 'lucide-react';
-import { BetaMizanView } from './components/BetaMizanView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { HelpDialog } from './components/HelpDialog';
 import { LoginScreen } from './components/LoginScreen';
@@ -38,8 +36,7 @@ type ViewMode =
   | { type: 'projects' }
   | { type: 'new'; editingId?: string }
   | { type: 'details'; projectId: string }
-  | { type: 'products' }
-  | { type: 'beta' };
+  | { type: 'products' };
 
 interface ToastState {
   message: string;
@@ -472,12 +469,12 @@ export const App: React.FC = () => {
             type="button"
             className="nav-brand"
             onClick={() => setView({ type: 'projects' })}
-            aria-label="العودة إلى الرئيسية — ميزان The Grid"
+            aria-label="العودة إلى الرئيسية — ميزان"
           >
             <span className="nav-logo-wrap" aria-hidden="true">
               <img src="/mizan-mark.png" alt="" className="nav-logo-img" />
             </span>
-            <span className="nav-brand-name">ميزان The Grid</span>
+            <span className="nav-brand-name">ميزان</span>
           </button>
 
           <nav className="nav-links" aria-label="التنقل الرئيسي">
@@ -520,23 +517,10 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              className={`nav-tab nav-tab-beta ${view.type === 'beta' ? 'active' : ''}`}
-              aria-current={view.type === 'beta' ? 'page' : undefined}
-              onClick={() => {
-                setView({ type: 'beta' });
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            >
-              <FlaskConical size={15} aria-hidden="true" />
-              <span>نسخة تجريبية</span>
-            </button>
-
-            <button
-              type="button"
               className="btn-icon-subtle nav-help-btn"
               onClick={() => setHelpOpen(true)}
               title="كيف تستخدمين التطبيق؟"
-              aria-label="مساعدة — كيف تستخدمين ميزان The Grid"
+              aria-label="مساعدة — كيف تستخدمين ميزان"
             >
               <HelpCircle size={17} aria-hidden="true" />
             </button>
@@ -623,16 +607,6 @@ export const App: React.FC = () => {
         )}
 
         {view.type === 'products' && <ProductsView />}
-
-        {view.type === 'beta' && (
-          <BetaMizanView
-            defaultProjectName={
-              projects.find((p) => p.id === 'proj_pilates_studio')?.name ??
-              projects[0]?.name ??
-              'استديو البيلاتس'
-            }
-          />
-        )}
       </main>
 
       {projectToDelete && (
