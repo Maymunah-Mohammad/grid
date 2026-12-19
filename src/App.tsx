@@ -1,18 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   CreditCard,
+  FileText,
   FolderKanban,
   HelpCircle,
   Home,
   Loader2,
+  Lock,
   LogIn,
   LogOut,
   PlusCircle,
+  ShieldCheck,
   Undo2,
 } from 'lucide-react';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { HelpDialog } from './components/HelpDialog';
 import { HomeLandingView } from './components/HomeLandingView';
+import { LegalDialog, type LegalTab } from './components/LegalDialog';
 import { LoginScreen } from './components/LoginScreen';
 import { NewProjectWizard } from './components/NewProjectWizard';
 import { PlansCheckoutView } from './components/PlansCheckoutView';
@@ -35,6 +39,8 @@ import type { GridItemId, Project, ToolFeedback } from './types/project';
 const STORAGE_KEY = 'the_grid_projects_v4';
 const PILATES_SEED_FLAG = 'the_grid_seeded_pilates_v1';
 const CLOUD_URL = 'https://grid-production-8bce75cc.up.railway.app';
+const FOUNDER_LINKEDIN_URL =
+  'https://www.linkedin.com/search/results/all/?keywords=%D9%85%D9%8A%D9%85%D9%88%D9%86%D8%A9%20%D8%A7%D9%84%D8%AF%D8%BA%D9%8A%D8%AB%D8%B1';
 
 type ViewMode =
   | { type: 'home' }
@@ -229,6 +235,7 @@ export const App: React.FC = () => {
   // Jakob Usability safeguards: confirmation dialog, help dialog, live status toast with Undo
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const showToast = useCallback((next: ToastState) => {
@@ -895,6 +902,10 @@ export const App: React.FC = () => {
             <p className="footer-tagline">
               أداة تشخيص وتوازن المشاريع التجارية — صُمّمت وطُوّرت في المملكة العربية السعودية.
             </p>
+            <div className="footer-privacy-pill">
+              <Lock size={14} aria-hidden="true" />
+              <span>جميع المشاريع محمية بخصوصية تامة وعدم اطلاع من قبل الموقع.</span>
+            </div>
           </div>
 
           <div className="footer-badges" aria-label="الشعارات الوطنية والمبادرات">
@@ -911,6 +922,55 @@ export const App: React.FC = () => {
             />
           </div>
         </div>
+
+        <div className="site-footer-bottom">
+          <div className="site-footer-bottom-inner">
+            <div className="footer-founder-group">
+              <span className="footer-founder-credit">
+                © 2026 «<span className="brand-wordmark">ميزان</span>» — تطوير:{' '}
+                <strong>ميمونة الدغيثر</strong>
+              </span>
+              <a
+                href={FOUNDER_LINKEDIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-linkedin-btn"
+                aria-label="حساب ميمونة الدغيثر على لينكدإن"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                </svg>
+                <span>لينكدإن</span>
+              </a>
+            </div>
+
+            <div className="footer-legal-links">
+              <button
+                type="button"
+                className="footer-legal-link"
+                onClick={() => setLegalTab('privacy')}
+              >
+                <ShieldCheck size={14} aria-hidden="true" />
+                <span>سياسة الخصوصية</span>
+              </button>
+              <span className="footer-legal-dot" aria-hidden="true">·</span>
+              <button
+                type="button"
+                className="footer-legal-link"
+                onClick={() => setLegalTab('terms')}
+              >
+                <FileText size={14} aria-hidden="true" />
+                <span>شروط الاستخدام</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </footer>
 
       {projectToDelete && (
@@ -924,6 +984,14 @@ export const App: React.FC = () => {
       )}
 
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+
+      {legalTab && (
+        <LegalDialog
+          initialTab={legalTab}
+          onChangeTab={setLegalTab}
+          onClose={() => setLegalTab(null)}
+        />
+      )}
 
       {/* Accessible Live Status Region + Undo (Jakob's Heuristic #1 & #3 + WCAG 4.1.3) */}
       <div
