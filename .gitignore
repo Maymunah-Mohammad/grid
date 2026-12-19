@@ -6,3 +6,4 @@ dist/
 *.tsbuildinfo
 client_secret_*.json
 server/.local-users.json
+server/.local-feedback.json

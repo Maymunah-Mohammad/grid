@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { GRID_BOXES, GRID_BOX_ORDER, GRID_ITEMS, ROW_COLORS, STAGE_LABELS } from '../data/grid27';
 import type { GridItemId, Project, ProjectStage } from '../types/project';
 
@@ -66,6 +66,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
       checkedItems,
       reasons: cleanedReasons,
       aiReview: null, // clear stale review since checks/reasons may have changed
+      toolFeedback: null,
       createdAt: editingProject?.createdAt ?? new Date().toISOString(),
     };
     onComplete(project, aiReady && checkedItems.length > 0);
@@ -136,15 +137,36 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
           </div>
 
           <div className="form-field">
-            <label htmlFor="new-proj-idea">فكرة المشروع باختصار</label>
+            <label htmlFor="new-proj-idea">
+              احكِ لنا عن مشروعكِ بتفاصيل التفاصيل
+            </label>
             <textarea
               id="new-proj-idea"
-              className="textarea-clean"
-              rows={3}
+              className="textarea-clean textarea-detailed"
+              rows={7}
               value={idea}
               onChange={(e) => setIdea(e.target.value)}
-              placeholder="جملة أو جملتين تشرح وش تقدّمين ولمين..."
+              aria-describedby="proj-idea-hint proj-privacy-note"
+              placeholder="اكتبي كل تفاصيل مشروعكِ بحرية وبدون اختصار: ما الخدمة أو المنتج بالضبط؟ من العميل المستهدف وفي أي مدينة؟ كيف التسعير وما هي التكاليف المتوقعة (إيجار، فريق، تجهيزات)؟ من هم المنافسون؟ وما أكبر تحدٍ أو سؤال يشغل بالكِ حالياً؟ كلما زادت التفاصيل كان تقييم Gemini والقصة المتوقعة أدق بكثير لمشروعكِ..."
             />
+            <span id="proj-idea-hint" className="field-hint">
+              لا تترددي في التفصيل — الأرقام، التحديات، والافتراضات الواقعية تساعد «ميزان» و Gemini على تقديم قراءة مخصّصة ودقيقة لمشروعكِ.
+            </span>
+
+            <div id="proj-privacy-note" className="privacy-assurance-box" role="note">
+              <span className="privacy-icon" aria-hidden="true">
+                <Lock size={16} />
+              </span>
+              <div className="privacy-copy">
+                <strong>
+                  <ShieldCheck size={14} aria-hidden="true" />
+                  خصوصيتكِ وبيانات مشروعكِ محمية وسرّية بالكامل
+                </strong>
+                <p>
+                  جميع تفاصيل مشروعكِ وأفكاركِ وأرقامكِ محفوظة بشكل خاص ومرتبط بحسابكِ وحدكِ؛ لا يطّلع عليها أي مستخدم آخر، ولا تُنشر ولا تُشارك مع أي طرف ثالث، ولا تُستخدم في تدريب نماذج الذكاء الاصطناعي.
+                </p>
+              </div>
+            </div>
           </div>
 
           <fieldset className="form-fieldset">

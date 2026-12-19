@@ -27,10 +27,11 @@ import {
   importCloudProjects,
   logoutSession,
   saveCloudProject,
+  submitToolFeedback,
   type AuthUser,
 } from './services/cloudApi';
 import { runGeminiReview } from './services/geminiReview';
-import type { GridItemId, Project } from './types/project';
+import type { GridItemId, Project, ToolFeedback } from './types/project';
 
 const STORAGE_KEY = 'the_grid_projects_v4';
 const PILATES_SEED_FLAG = 'the_grid_seeded_pilates_v1';
@@ -509,6 +510,26 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleSubmitToolFeedback = async (
+    targetProject: Project,
+    feedback: ToolFeedback
+  ) => {
+    await submitToolFeedback({
+      projectId: targetProject.id,
+      projectName: targetProject.name,
+      rating: feedback.rating,
+      comment: feedback.comment,
+    });
+    const updatedProject: Project = { ...targetProject, toolFeedback: feedback };
+    setProjects((prev) =>
+      prev.map((p) => (p.id === targetProject.id ? updatedProject : p))
+    );
+    if (cloudEnabled) {
+      void saveCloudProject(updatedProject).catch(() => {});
+    }
+    showToast({ message: 'شكراً لتقييمكِ! تم حفظ ملاحظتكِ بنجاح.' });
+  };
+
   const confirmDeleteProject = () => {
     if (!projectToDelete) return;
     const deleted = projectToDelete;
@@ -817,6 +838,9 @@ export const App: React.FC = () => {
               handleToggleItemOnProject(activeDetailsProject.id, itemId, true)
             }
             onRunAiReview={() => void triggerAiReviewForProject(activeDetailsProject)}
+            onSubmitToolFeedback={(fb) =>
+              handleSubmitToolFeedback(activeDetailsProject, fb)
+            }
           />
         )}
       </main>

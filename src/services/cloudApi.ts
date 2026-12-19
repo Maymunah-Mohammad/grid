@@ -151,3 +151,21 @@ export async function deleteCloudProject(projectId: string): Promise<void> {
     credentials: 'include',
   });
 }
+
+export async function submitToolFeedback(params: {
+  projectId: string;
+  projectName: string;
+  rating: 'positive' | 'negative';
+  comment: string;
+}): Promise<void> {
+  const res = await fetch('/api/feedback', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || 'تعذر إرسال التقييم حالياً.');
+  }
+}

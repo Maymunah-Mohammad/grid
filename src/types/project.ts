@@ -92,6 +92,12 @@ export interface AiProjectReview {
   avoidList: AvoidItem[];
 }
 
+export interface ToolFeedback {
+  rating: 'positive' | 'negative';
+  comment: string;
+  submittedAt: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -102,6 +108,8 @@ export interface Project {
   reasons?: Partial<Record<GridItemId, string>>;
   /** Latest Gemini AI verification & tailored story */
   aiReview?: AiProjectReview | null;
+  /** User's feedback on the Mizan tool after Gemini evaluation */
+  toolFeedback?: ToolFeedback | null;
   createdAt: string;
 }
 

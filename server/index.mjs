@@ -42,6 +42,7 @@ const SESSION_SECRET =
 
 const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 const LOCAL_USERS_PATH = path.join(__dirname, '.local-users.json');
+const LOCAL_FEEDBACK_PATH = path.join(__dirname, '.local-feedback.json');
 
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 
@@ -209,6 +210,17 @@ async function initDatabase() {
         seed_key TEXT PRIMARY KEY,
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      CREATE TABLE IF NOT EXISTS grid_feedback (
+        id TEXT PRIMARY KEY,
+        user_email TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        project_name TEXT NOT NULL DEFAULT '',
+        rating TEXT NOT NULL,
+        comment TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_grid_feedback_created
+        ON grid_feedback (created_at DESC);
     `);
 
     // One-time seed for the user's Pilates Studio project in cloud PostgreSQL
@@ -734,7 +746,8 @@ app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
       .join('، ');
 
     const userPrompt = `اسم المشروع: ${body?.projectName || 'مشروع'}
-فكرة المشروع: ${body?.projectIdea || 'غير مذكورة'}
+تفاصيل المشروع الكاملة التي كتبها صاحبه:
+${body?.projectIdea || 'غير مذكورة'}
 المرحلة الحالية: ${body?.stageLabel || ''}
 
 النقاط التي وضعت عليها المستخدمة Check مع تبريرها:
@@ -743,7 +756,7 @@ ${checkedListText}
 النقاط التي تركتها بدون Check:
 ${uncheckedListText || 'لا يوجد'}
 
-قيّمي كل نقطة من النقاط المحددة بدقة (بنفس id بالضبط)، ثم اكتبي القصة المتوقعة وما يجب تجنّبه حالياً.`;
+استفد من كل تفاصيل المشروع المذكورة أعلاه في فحص كل نقطة من النقاط المحددة بدقة (بنفس id بالضبط)، ثم اكتب القصة المتوقعة وما يجب تجنّبه حالياً بشكل مخصّص تماماً لهذا المشروع.`;
 
     const responseSchema = {
       type: 'object',
@@ -800,6 +813,88 @@ ${uncheckedListText || 'لا يوجد'}
     return res.status(500).json({
       error: err instanceof Error ? err.message : 'حدث خطأ أثناء الاتصال بـ Gemini API',
     });
+  }
+});
+
+// ==================== TOOL FEEDBACK ENDPOINT ====================
+app.post('/api/feedback', requireSubscribed, async (req, res) => {
+  const rating =
+    req.body?.rating === 'positive'
+      ? 'positive'
+      : req.body?.rating === 'negative'
+        ? 'negative'
+        : null;
+  if (!rating) {
+    return res.status(400).json({ error: 'يرجى اختيار تقييم إيجابي أو سلبي أولاً.' });
+  }
+
+  const projectId = String(req.body?.projectId || '').trim().slice(0, 120);
+  const projectName = String(req.body?.projectName || '').trim().slice(0, 200);
+  const comment = typeof req.body?.comment === 'string' ? req.body.comment.trim().slice(0, 2000) : '';
+  const entry = {
+    id: `fb_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    userEmail: req.user.email,
+    projectId,
+    projectName,
+    rating,
+    comment,
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    if (dbReady && pool) {
+      await pool.query(
+        `INSERT INTO grid_feedback (id, user_email, project_id, project_name, rating, comment, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          entry.id,
+          entry.userEmail,
+          entry.projectId,
+          entry.projectName,
+          entry.rating,
+          entry.comment,
+          entry.createdAt,
+        ]
+      );
+    } else {
+      let existing = [];
+      try {
+        if (fs.existsSync(LOCAL_FEEDBACK_PATH)) {
+          existing = JSON.parse(fs.readFileSync(LOCAL_FEEDBACK_PATH, 'utf-8'));
+          if (!Array.isArray(existing)) existing = [];
+        }
+      } catch {
+        existing = [];
+      }
+      existing.unshift(entry);
+      fs.writeFileSync(LOCAL_FEEDBACK_PATH, JSON.stringify(existing, null, 2), 'utf-8');
+    }
+
+    return res.status(201).json({ ok: true, feedback: entry });
+  } catch (err) {
+    console.error('[feedback] save error:', err);
+    return res.status(500).json({ error: 'تعذر حفظ تقييمكِ حالياً.' });
+  }
+});
+
+app.get('/api/feedback', requireAuth, async (req, res) => {
+  if (OWNER_EMAILS.length > 0 && !OWNER_EMAILS.includes(req.user.email.toLowerCase())) {
+    return res.status(403).json({ error: 'غير مصرّح.' });
+  }
+  try {
+    if (dbReady && pool) {
+      const result = await pool.query(
+        'SELECT id, user_email, project_id, project_name, rating, comment, created_at FROM grid_feedback ORDER BY created_at DESC LIMIT 200'
+      );
+      return res.json({ feedback: result.rows });
+    }
+    const existing = fs.existsSync(LOCAL_FEEDBACK_PATH)
+      ? JSON.parse(fs.readFileSync(LOCAL_FEEDBACK_PATH, 'utf-8'))
+      : [];
+    return res.json({ feedback: existing });
+  } catch (err) {
+    console.error('[feedback] list error:', err);
+    return res.status(500).json({ error: 'تعذر قراءة التقييمات.' });
   }
 });
 

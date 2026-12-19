@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,13 +7,17 @@ import {
   CheckCircle2,
   Edit3,
   Loader2,
+  MessageSquareHeart,
+  Send,
   ShieldAlert,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   XCircle,
 } from 'lucide-react';
 import { GRID_ITEMS, STAGE_LABELS } from '../data/grid27';
 import { analyzeProject } from '../engine/storyEngine';
-import type { GridItemId, Project } from '../types/project';
+import type { GridItemId, Project, ToolFeedback } from '../types/project';
 import { BalanceGauge } from './BalanceGauge';
 import { StarPlot } from './StarPlot';
 
@@ -26,6 +30,7 @@ interface ProjectDetailsViewProps {
   onEditChecklist: () => void;
   onToggleItem: (itemId: GridItemId) => void;
   onRunAiReview: () => void;
+  onSubmitToolFeedback: (feedback: ToolFeedback) => Promise<void>;
 }
 
 export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
@@ -37,9 +42,44 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
   onEditChecklist,
   onToggleItem,
   onRunAiReview,
+  onSubmitToolFeedback,
 }) => {
   const analysis = analyzeProject(project);
   const aiReview = project.aiReview;
+
+  const [fbRating, setFbRating] = useState<'positive' | 'negative' | null>(
+    project.toolFeedback?.rating ?? null
+  );
+  const [fbComment, setFbComment] = useState(project.toolFeedback?.comment ?? '');
+  const [fbEditing, setFbEditing] = useState(!project.toolFeedback);
+  const [fbSubmitting, setFbSubmitting] = useState(false);
+  const [fbError, setFbError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFbRating(project.toolFeedback?.rating ?? null);
+    setFbComment(project.toolFeedback?.comment ?? '');
+    setFbEditing(!project.toolFeedback);
+    setFbError(null);
+  }, [project.id, project.toolFeedback]);
+
+  const handleFeedbackSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fbRating || fbSubmitting) return;
+    setFbError(null);
+    setFbSubmitting(true);
+    try {
+      await onSubmitToolFeedback({
+        rating: fbRating,
+        comment: fbComment.trim(),
+        submittedAt: new Date().toISOString(),
+      });
+      setFbEditing(false);
+    } catch (err: unknown) {
+      setFbError(err instanceof Error ? err.message : 'تعذر حفظ تقييمكِ حالياً.');
+    } finally {
+      setFbSubmitting(false);
+    }
+  };
 
   const reviewedEntries = project.checkedItems
     .map((id) => ({
@@ -299,6 +339,136 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
           )}
         </section>
       </div>
+
+      {/* Post-Gemini Tool Feedback Card */}
+      {aiReview && (
+        <section
+          className="clean-card tool-feedback-card"
+          aria-labelledby="tool-feedback-title"
+        >
+          <div className="card-head-icon">
+            <span className="soft-icon navy" aria-hidden="true">
+              <MessageSquareHeart size={18} />
+            </span>
+            <div>
+              <h3 id="tool-feedback-title" className="card-heading-inline">
+                تقييمكِ لأداة «ميزان» بعد مراجعة Gemini
+              </h3>
+              <p className="card-sub">
+                رأيكِ يهمّنا لتطوير دقة التقييم — هل كانت النتيجة مفيدة لكِ؟
+              </p>
+            </div>
+          </div>
+
+          {!fbEditing && project.toolFeedback ? (
+            <div className="feedback-thanks-box" role="status" aria-live="polite">
+              <div className="feedback-thanks-top">
+                <span
+                  className={`feedback-saved-pill ${project.toolFeedback.rating}`}
+                >
+                  {project.toolFeedback.rating === 'positive' ? (
+                    <>
+                      <ThumbsUp size={14} aria-hidden="true" />
+                      تقييم إيجابي
+                    </>
+                  ) : (
+                    <>
+                      <ThumbsDown size={14} aria-hidden="true" />
+                      تقييم سلبي
+                    </>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  className="link-inline-btn"
+                  onClick={() => setFbEditing(true)}
+                >
+                  تعديل التقييم أو الملاحظة
+                </button>
+              </div>
+              <p className="feedback-thanks-msg">
+                شكراً لمشاركتكِ! تم حفظ تقييمكِ بنجاح وسنستفيد منه في تحسين «ميزان».
+              </p>
+              {project.toolFeedback.comment && (
+                <p className="feedback-saved-comment">
+                  <span>ملاحظتكِ:</span> «{project.toolFeedback.comment}»
+                </p>
+              )}
+            </div>
+          ) : (
+            <form className="feedback-form" onSubmit={handleFeedbackSubmit}>
+              <div
+                className="feedback-rating-row"
+                role="radiogroup"
+                aria-label="تقييم الأداة"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={fbRating === 'positive'}
+                  className={`feedback-rate-btn positive ${fbRating === 'positive' ? 'active' : ''}`}
+                  onClick={() => setFbRating('positive')}
+                >
+                  <ThumbsUp size={17} aria-hidden="true" />
+                  <span>تقييم إيجابي — مفيد ودقيق</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={fbRating === 'negative'}
+                  className={`feedback-rate-btn negative ${fbRating === 'negative' ? 'active' : ''}`}
+                  onClick={() => setFbRating('negative')}
+                >
+                  <ThumbsDown size={17} aria-hidden="true" />
+                  <span>تقييم سلبي — يحتاج تحسين</span>
+                </button>
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="tool-feedback-comment">
+                  تعليقكِ أو ملاحظاتكِ (اختياري)
+                </label>
+                <textarea
+                  id="tool-feedback-comment"
+                  className="textarea-clean"
+                  rows={3}
+                  value={fbComment}
+                  onChange={(e) => setFbComment(e.target.value)}
+                  placeholder="أخبرينا وش أعجبكِ أو وش الشيء اللي تمنّيتِ يكون أفضل في التقييم أو الأداة..."
+                />
+              </div>
+
+              {fbError && (
+                <div className="login-error" role="alert">
+                  <XCircle size={15} aria-hidden="true" />
+                  <span>{fbError}</span>
+                </div>
+              )}
+
+              <div className="feedback-actions">
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={!fbRating || fbSubmitting}
+                >
+                  {fbSubmitting ? (
+                    <>
+                      <Loader2 size={15} className="spin" aria-hidden="true" />
+                      <span>جارٍ الإرسال...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send size={15} aria-hidden="true" />
+                      <span>إرسال التقييم</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
     </div>
   );
 };
