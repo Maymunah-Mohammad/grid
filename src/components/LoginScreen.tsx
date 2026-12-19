@@ -115,19 +115,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setError(null);
     if (provider === 'google' && !googleClientId) {
       setProviderNotice(
-        'دخول Google يعمل على النسخة المنشورة. للتجربة محلياً، أنشئ حساباً أو سجّل الدخول بالبريد الإلكتروني أدناه.'
+        'دخول Google مفعّل أونلاين على رابط Railway؛ للتجربة هنا محلياً يمكنكِ إنشاء حساب أو الدخول بالإيميل العادي أدناه فوراً.'
       );
       return;
     }
     if (provider === 'apple' && !appleConfigured) {
       setProviderNotice(
-        'الدخول بحساب Apple يتفعّل فور ربط بيانات مطوّري Apple. أكمل الآن بحساب Google أو البريد الإلكتروني.'
+        'زر الدخول بحساب Apple جاهز في الواجهة وسيتفعّل تلقائياً فور ربط مفاتيح Apple Developer (Services ID). يمكنكِ المتابعة الآن عبر Google أو الإيميل العادي.'
       );
       return;
     }
     if (provider === 'huawei' && !huaweiConfigured) {
       setProviderNotice(
-        'الدخول بحساب Huawei يتفعّل فور ربط بيانات مطوّري Huawei. أكمل الآن بحساب Google أو البريد الإلكتروني.'
+        'زر الدخول بحساب Huawei ID جاهز في الواجهة وسيتفعّل تلقائياً فور ربط مفاتيح Huawei AppGallery Connect. يمكنكِ المتابعة الآن عبر Google أو الإيميل العادي.'
       );
     }
   };
@@ -165,12 +165,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         />
 
         <h1 id="auth-page-title" className="auth-heading">
-          {mode === 'register' ? 'حيّاك في ميزان' : 'سجّل الدخول إلى ميزان'}
+          {mode === 'register' ? 'انضم إلى ميزان' : 'تسجيل الدخول إلى ميزان'}
         </h1>
         <p className="auth-sub">
           {mode === 'register'
-            ? 'خطوتان وتبدأ: أنشئ حسابك ثم اختر باقتك.'
-            : 'أدخِل بياناتك للعودة إلى مشاريعك المحفوظة.'}
+            ? 'أنشئ حسابكِ في ثوانٍ ثم اختر الباقة المناسبة للبدء في تقييم مشروعكِ.'
+            : 'سجّل دخولكِ للوصول إلى مشاريعكِ المحفوظة في السحابة.'}
         </p>
 
         {/* Social Providers: Google, Apple, Huawei */}
@@ -228,7 +228,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         )}
 
         <div className="auth-divider" aria-hidden="true">
-          <span>أو بالبريد الإلكتروني</span>
+          <span>أو بالبريد الإلكتروني العادي</span>
         </div>
 
         <form className="auth-form" onSubmit={handleEmailSubmit}>
@@ -286,17 +286,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </div>
           )}
 
-              <button type="submit" className="btn-primary auth-submit-btn" disabled={loading}>
+          <button type="submit" className="btn-primary auth-submit-btn" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 size={16} className="spin" aria-hidden="true" />
-                <span>ثوانٍ ونكون معك…</span>
+                <span>جارٍ المتابعة...</span>
               </>
             ) : (
               <>
                 <Mail size={16} aria-hidden="true" />
                 <span>
-                  {mode === 'register' ? 'أنشئ الحساب واختر الباقة' : 'سجّل الدخول'}
+                  {mode === 'register' ? 'إنشاء الحساب والانتقال للباقات' : 'تسجيل الدخول'}
                 </span>
               </>
             )}
@@ -306,7 +306,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <div className="auth-mode-switch">
           {mode === 'register' ? (
             <>
-              <span>لديك حساب؟</span>
+              <span>لديكِ حساب مسبقاً؟</span>
               <button
                 type="button"
                 className="link-inline-btn"
@@ -315,12 +315,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   setMode('login');
                 }}
               >
-                سجّل الدخول
+                سجّلي الدخول هنا
               </button>
             </>
           ) : (
             <>
-              <span>جديد في ميزان؟</span>
+              <span>مستخدمة جديدة في ميزان؟</span>
               <button
                 type="button"
                 className="link-inline-btn"
@@ -329,7 +329,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   setMode('register');
                 }}
               >
-                أنشئ حساباً
+                أنشئي حساباً جديداً
               </button>
             </>
           )}

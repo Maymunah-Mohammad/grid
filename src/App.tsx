@@ -263,7 +263,7 @@ export const App: React.FC = () => {
             await importCloudProjects(toPush);
             window.history.replaceState(null, '', window.location.pathname + window.location.search);
             setPendingHashImport(null);
-            showToast({ message: `نُقلت مشاريعك (${toPush.length}) إلى السحابة.` });
+            showToast({ message: `تم نقل ${toPush.length} مشروع إلى حسابكِ السحابي بنجاح.` });
           }
 
           const data = await fetchCloudProjects();
@@ -338,10 +338,10 @@ export const App: React.FC = () => {
     if (loggedInUser.isSubscribed) {
       await loadUserWorkspace(loggedInUser, cloudEnabled, pendingHashImport);
       setView({ type: 'projects' });
-      showToast({ message: `حيّاك من جديد يا ${loggedInUser.name}!` });
+      showToast({ message: `أهلاً بعودتكِ ${loggedInUser.name}!` });
     } else {
       setView({ type: 'plans', preferredPlan });
-      showToast({ message: 'أنشأنا حسابك — اختر باقتك للمتابعة.' });
+      showToast({ message: `تم تسجيل الحساب بنجاح — اختاري باقتكِ للمتابعة.` });
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -354,8 +354,8 @@ export const App: React.FC = () => {
     showToast({
       message:
         updatedUser.plan === 'annual'
-          ? 'مبروك! تفعّلت الباقة السنوية الكاملة لمشاريع غير محدودة.'
-          : 'مبروك! تفعّلت باقة التجربة الشهرية (35 ريال · مشروع واحد). ابدأ الآن!',
+          ? 'تم تفعيل الباقة السنوية الكاملة بنجاح — يمكنكِ إضافة عدد غير محدود من المشاريع!'
+          : 'تم تفعيل باقة التجربة الشهرية (35 ريال · مشروع واحد) بنجاح — ابدئي بمشروعكِ الآن!',
     });
   };
 
@@ -370,7 +370,7 @@ export const App: React.FC = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast({
         message:
-          'باقة التجربة الشهرية (35 ريال) تتيح مشروعاً واحداً. رقِّ للباقة السنوية (285 ريال) لمشاريع غير محدودة.',
+          'باقة التجربة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط — يمكنكِ الترقية للباقة السنوية (285 ريال) لعدد غير محدود من المشاريع.',
         tone: 'error',
       });
       return;
@@ -392,7 +392,7 @@ export const App: React.FC = () => {
     setProjects([]);
     setView({ type: 'home' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast({ message: 'سجّلت الخروج. نراك قريباً!' });
+    showToast({ message: 'تم تسجيل الخروج بنجاح.' });
   };
 
   const triggerAiReviewForProject = async (targetProject: Project) => {
@@ -407,7 +407,7 @@ export const App: React.FC = () => {
       if (cloudEnabled) {
         void saveCloudProject(updatedProject).catch(() => {});
       }
-      showToast({ message: 'اكتمل تدقيق الذكاء الاصطناعي وتحدّثت القصة والميزان.' });
+      showToast({ message: 'اكتملت مراجعة الذكاء الاصطناعي وتم تحديث القصة والميزان.' });
     } catch (err: unknown) {
       setAiError(err instanceof Error ? err.message : 'تعذر الاتصال بـ Gemini AI');
     } finally {
@@ -422,7 +422,7 @@ export const App: React.FC = () => {
       setView({ type: 'plans', preferredPlan: 'annual' });
       showToast({
         message:
-          'باقة التجربة الشهرية (35 ريال) تتيح مشروعاً واحداً. رقِّ للباقة السنوية (285 ريال) لمشاريع غير محدودة.',
+          'باقة التجربة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط — يمكنكِ الترقية للباقة السنوية (285 ريال) لمشاريع غير محدودة.',
         tone: 'error',
       });
       return;
@@ -448,8 +448,8 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast({
       message: cloudEnabled
-        ? `حُفظ «${project.name}» في السحابة.`
-        : `حُفظ «${project.name}».`,
+        ? `تم حفظ «${project.name}» في السحابة بنجاح.`
+        : `تم حفظ «${project.name}» بنجاح.`,
     });
 
     if (shouldTriggerAi) {
@@ -495,8 +495,8 @@ export const App: React.FC = () => {
       const itemTitle = GRID_ITEMS[itemId]?.titleAr ?? '';
       showToast({
         message: wasAdded
-          ? `أُضيف «${itemTitle}» إلى «${previousProject.name}».`
-          : `أُزيل «${itemTitle}» من «${previousProject.name}».`,
+          ? `تمت إضافة «${itemTitle}» إلى مشروع «${previousProject.name}».`
+          : `تمت إزالة «${itemTitle}» من مشروع «${previousProject.name}».`,
         undoAction: () => {
           setProjects((prev) =>
             prev.map((p) => (p.id === projectId ? previousProject : p))
@@ -527,7 +527,7 @@ export const App: React.FC = () => {
     if (cloudEnabled) {
       void saveCloudProject(updatedProject).catch(() => {});
     }
-    showToast({ message: 'يعطيك العافية! وصلنا تقييمك.' });
+    showToast({ message: 'شكراً لتقييمكِ! تم حفظ ملاحظتكِ بنجاح.' });
   };
 
   const confirmDeleteProject = () => {
@@ -543,7 +543,7 @@ export const App: React.FC = () => {
     setProjectToDelete(null);
 
     showToast({
-      message: `حُذف مشروع «${deleted.name}».`,
+      message: `تم حذف مشروع «${deleted.name}».`,
       undoAction: () => {
         setProjects((prev) => [deleted, ...prev]);
         if (cloudEnabled) {
@@ -557,7 +557,7 @@ export const App: React.FC = () => {
   const handleImportProjects = async (incoming: Project[]) => {
     let valid = incoming.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string');
     if (valid.length === 0) {
-      showToast({ message: 'لم نجد مشاريع صالحة داخل الملف.', tone: 'error' });
+      showToast({ message: 'لم يتم العثور على مشاريع صالحة داخل الملف.', tone: 'error' });
       return;
     }
 
@@ -565,7 +565,7 @@ export const App: React.FC = () => {
       const remaining = Math.max(0, user.maxProjects - projects.length);
       if (remaining === 0) {
         showToast({
-          message: 'باقة التجربة الشهرية تتيح مشروعاً واحداً. رقِّ للباقة السنوية لاستيراد مشاريع إضافية.',
+          message: 'باقة التجربة الشهرية تتيح مشروعاً واحداً فقط — يرجى الترقية للباقة السنوية لاستيراد مشاريع إضافية.',
           tone: 'error',
         });
         return;
@@ -582,7 +582,7 @@ export const App: React.FC = () => {
     if (cloudEnabled) {
       await importCloudProjects(valid);
     }
-    showToast({ message: `استوردنا مشاريعك (${valid.length}).` });
+    showToast({ message: `تم استيراد ${valid.length} مشروع بنجاح.` });
   };
 
   if (booting) {
@@ -590,7 +590,7 @@ export const App: React.FC = () => {
       <div className="login-shell" role="status" aria-live="polite">
         <div className="login-loading">
           <Loader2 size={22} className="spin" aria-hidden="true" />
-          <span>ثوانٍ ونكون معك…</span>
+          <span>جارٍ التحميل...</span>
         </div>
       </div>
     );
@@ -847,10 +847,9 @@ export const App: React.FC = () => {
 
       {projectToDelete && (
         <ConfirmDialog
-          title={`حذف «${projectToDelete.name}»؟`}
-          message="سيُحذف المشروع من قائمتك، ويمكنك التراجع فور الحذف من شريط الإشعار."
-          confirmLabel="احذف المشروع"
-          cancelLabel="احتفظ به"
+          title={`حذف مشروع «${projectToDelete.name}»؟`}
+          message="سيتم إزالة هذا المشروع من قائمتكِ (ويمكنكِ التراجع مباشرةً من شريط الإشعار بعد الحذف)."
+          confirmLabel="نعم، احذف المشروع"
           onConfirm={confirmDeleteProject}
           onCancel={() => setProjectToDelete(null)}
         />

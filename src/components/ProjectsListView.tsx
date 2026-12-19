@@ -55,7 +55,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
         onImportError?.('الملف لا يحتوي على مشاريع صالحة للاستيراد.');
       }
     } catch {
-      onImportError?.('تعذّرت قراءة الملف. اختر ملف JSON مصدّراً من «ميزان».');
+      onImportError?.('تعذر قراءة الملف — يرجى اختيار ملف JSON تم تصديره من ميزان.');
     } finally {
       e.target.value = '';
     }
@@ -64,12 +64,12 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
   if (projects.length === 0) {
     return (
       <div className="empty-state-card">
-        <h1 className="page-title">لا مشاريع بعد</h1>
-        <p>أنشئ مشروعك الأول وحدّد نقاط «ميزان» الـ 30 لتظهر لك النجمة والميزان والقصة المتوقعة.</p>
+        <h1 className="page-title">لا توجد مشاريع بعد</h1>
+        <p>ابدئي بإنشاء أول مشروع وحدّدي نقاط ميزان الـ 30 لترَي المخطط النجمي والميزان والقصة المتوقعة.</p>
         <div className="empty-actions">
           <button type="button" className="btn-primary" onClick={onCreateNew}>
             <Plus size={16} />
-            أنشئ مشروعك الأول
+            إنشاء مشروع جديد
           </button>
           <button type="button" className="btn-outline" onClick={() => fileRef.current?.click()}>
             <Upload size={15} />
@@ -168,7 +168,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
               <div className="proj-zone-steps">
                 <div className="quick-steps-title">الخطوات التالية الصح</div>
                 {analysis.nextSteps.length === 0 ? (
-                  <p className="all-done-note">اكتملت كل النقاط الأساسية لمرحلتك!</p>
+                  <p className="all-done-note">كل النقاط الأساسية لمرحلتكِ مكتملة!</p>
                 ) : (
                   <div className="quick-steps-list">
                     {analysis.nextSteps.slice(0, 3).map((step) => (
