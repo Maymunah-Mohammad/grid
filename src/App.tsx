@@ -9,9 +9,11 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Menu,
   PlusCircle,
   ShieldCheck,
   Undo2,
+  X,
 } from 'lucide-react';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { HelpDialog } from './components/HelpDialog';
@@ -239,7 +241,17 @@ export const App: React.FC = () => {
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileMenuOpen]);
 
   const showToast = useCallback((next: ToastState) => {
     setToast(next);
@@ -699,7 +711,10 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="nav-brand"
-            onClick={() => navigateToHomeSection('top')}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              navigateToHomeSection('top');
+            }}
             aria-label="العودة إلى الرئيسية — ميزان"
           >
             <span className="nav-logo-wrap" aria-hidden="true">
@@ -710,8 +725,8 @@ export const App: React.FC = () => {
 
           {!user ? (
             <>
-              {/* VISITOR CENTER NAV: الرئيسية · أمثلة · الباقات · التواصل */}
-              <nav className="nav-links nav-links-center" aria-label="التنقل الرئيسي">
+              {/* VISITOR CENTER NAV (desktop): الرئيسية · أمثلة · الباقات · التواصل */}
+              <nav className="nav-links nav-links-center desktop-only-nav" aria-label="التنقل الرئيسي">
                 <button
                   type="button"
                   className={`nav-tab ${view.type === 'home' && activeHomeSection === 'top' ? 'active' : ''}`}
@@ -746,12 +761,13 @@ export const App: React.FC = () => {
                 </button>
               </nav>
 
-              {/* STANDALONE LOGIN ON FAR SIDE */}
+              {/* STANDALONE LOGIN + MOBILE MENU BUTTON */}
               <div className="nav-auth-standalone">
                 <button
                   type="button"
                   className={`nav-login-standalone ${view.type === 'auth' ? 'active' : ''}`}
                   onClick={() => {
+                    setMobileMenuOpen(false);
                     setView({ type: 'auth', mode: 'login' });
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
@@ -759,107 +775,281 @@ export const App: React.FC = () => {
                   <LogIn size={15} aria-hidden="true" />
                   <span>دخول</span>
                 </button>
+
+                <button
+                  type="button"
+                  className="mobile-menu-btn"
+                  aria-expanded={mobileMenuOpen}
+                  aria-controls="mobile-nav-drawer"
+                  aria-label={mobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+                  onClick={() => setMobileMenuOpen((v) => !v)}
+                >
+                  {mobileMenuOpen ? (
+                    <X size={20} aria-hidden="true" />
+                  ) : (
+                    <Menu size={20} aria-hidden="true" />
+                  )}
+                </button>
               </div>
             </>
           ) : (
-            <nav className="nav-links" aria-label="التنقل الرئيسي">
-              {/* Home link is always visible */}
-              <button
-                type="button"
-                className={`nav-tab ${view.type === 'home' ? 'active' : ''}`}
-                aria-current={view.type === 'home' ? 'page' : undefined}
-                onClick={() => navigateToHomeSection('top')}
-              >
-                <Home size={16} aria-hidden="true" />
-                <span>الرئيسية</span>
-              </button>
+            <>
+              <nav className="nav-links desktop-only-nav" aria-label="التنقل الرئيسي">
+                {/* Home link is always visible */}
+                <button
+                  type="button"
+                  className={`nav-tab ${view.type === 'home' ? 'active' : ''}`}
+                  aria-current={view.type === 'home' ? 'page' : undefined}
+                  onClick={() => navigateToHomeSection('top')}
+                >
+                  <Home size={16} aria-hidden="true" />
+                  <span>الرئيسية</span>
+                </button>
 
-              {/* SUBSCRIBED MEMBER NAV: Projects + New Project + Help + Logout */}
-              {isSubscribed && (
-                <>
-                  <button
-                    type="button"
-                    className={`nav-tab ${view.type === 'projects' || view.type === 'details' ? 'active' : ''}`}
-                    aria-current={view.type === 'projects' || view.type === 'details' ? 'page' : undefined}
-                    onClick={() => setView({ type: 'projects' })}
-                  >
-                    <FolderKanban size={16} aria-hidden="true" />
-                    <span>المشاريع</span>
-                    <span className="nav-count">{projects.length}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className={`nav-tab ${view.type === 'new' ? 'active' : ''}`}
-                    aria-current={view.type === 'new' ? 'page' : undefined}
-                    onClick={handleOpenNewProject}
-                  >
-                    <PlusCircle size={16} aria-hidden="true" />
-                    <span>مشروع جديد</span>
-                  </button>
-
-                  {user.plan === 'monthly_trial' && (
+                {/* SUBSCRIBED MEMBER NAV: Projects + New Project + Help + Logout */}
+                {isSubscribed && (
+                  <>
                     <button
                       type="button"
-                      className={`nav-plan-pill ${view.type === 'plans' ? 'active' : ''}`}
-                      onClick={() => {
-                        setPreferredPlan('annual');
-                        setView({ type: 'plans', preferredPlan: 'annual' });
-                      }}
-                      title="باقة التجربة الشهرية (مشروع واحد) — اضغطي للترقية للباقة السنوية"
+                      className={`nav-tab ${view.type === 'projects' || view.type === 'details' ? 'active' : ''}`}
+                      aria-current={view.type === 'projects' || view.type === 'details' ? 'page' : undefined}
+                      onClick={() => setView({ type: 'projects' })}
                     >
-                      تجربة شهر · ترقية
+                      <FolderKanban size={16} aria-hidden="true" />
+                      <span>المشاريع</span>
+                      <span className="nav-count">{projects.length}</span>
                     </button>
-                  )}
 
+                    <button
+                      type="button"
+                      className={`nav-tab ${view.type === 'new' ? 'active' : ''}`}
+                      aria-current={view.type === 'new' ? 'page' : undefined}
+                      onClick={handleOpenNewProject}
+                    >
+                      <PlusCircle size={16} aria-hidden="true" />
+                      <span>مشروع جديد</span>
+                    </button>
+
+                    {user.plan === 'monthly_trial' && (
+                      <button
+                        type="button"
+                        className={`nav-plan-pill ${view.type === 'plans' ? 'active' : ''}`}
+                        onClick={() => {
+                          setPreferredPlan('annual');
+                          setView({ type: 'plans', preferredPlan: 'annual' });
+                        }}
+                        title="باقة التجربة الشهرية (مشروع واحد) — اضغطي للترقية للباقة السنوية"
+                      >
+                        تجربة شهر · ترقية
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className="btn-icon-subtle nav-help-btn"
+                      onClick={() => setHelpOpen(true)}
+                      title="كيف تستخدمين التطبيق؟"
+                      aria-label="مساعدة — كيف تستخدمين ميزان"
+                    >
+                      <HelpCircle size={17} aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      className="nav-tab nav-logout-tab"
+                      onClick={() => void handleLogout()}
+                      title={`تسجيل الخروج (${user.email})`}
+                    >
+                      <LogOut size={15} aria-hidden="true" />
+                      <span>تسجيل الخروج</span>
+                    </button>
+                  </>
+                )}
+
+                {/* LOGGED IN BUT NOT PAID YET: Plans + Logout */}
+                {!isSubscribed && (
+                  <>
+                    <button
+                      type="button"
+                      className={`nav-tab ${view.type === 'plans' ? 'active' : ''}`}
+                      aria-current={view.type === 'plans' ? 'page' : undefined}
+                      onClick={() => setView({ type: 'plans', preferredPlan })}
+                    >
+                      <CreditCard size={16} aria-hidden="true" />
+                      <span>الباقات والدفع</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="nav-tab nav-logout-tab"
+                      onClick={() => void handleLogout()}
+                    >
+                      <LogOut size={15} aria-hidden="true" />
+                      <span>تسجيل الخروج</span>
+                    </button>
+                  </>
+                )}
+              </nav>
+
+              <button
+                type="button"
+                className="mobile-menu-btn"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-nav-drawer"
+                aria-label={mobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+                onClick={() => setMobileMenuOpen((v) => !v)}
+              >
+                {mobileMenuOpen ? (
+                  <X size={20} aria-hidden="true" />
+                ) : (
+                  <Menu size={20} aria-hidden="true" />
+                )}
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Mobile Dropdown Navigation Drawer (48px accessible tap targets) */}
+        {mobileMenuOpen && (
+          <nav
+            id="mobile-nav-drawer"
+            className="mobile-nav-drawer"
+            aria-label="قائمة التنقل للجوال"
+          >
+            {!user ? (
+              <>
+                <button
+                  type="button"
+                  className={`mobile-nav-item ${view.type === 'home' && activeHomeSection === 'top' ? 'active' : ''}`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigateToHomeSection('top');
+                  }}
+                >
+                  الرئيسية
+                </button>
+                <button
+                  type="button"
+                  className={`mobile-nav-item ${view.type === 'home' && activeHomeSection === 'live-examples' ? 'active' : ''}`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigateToHomeSection('live-examples');
+                  }}
+                >
+                  أمثلة
+                </button>
+                <button
+                  type="button"
+                  className={`mobile-nav-item ${view.type === 'home' && activeHomeSection === 'pricing' ? 'active' : ''}`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigateToHomeSection('pricing');
+                  }}
+                >
+                  الباقات
+                </button>
+                <button
+                  type="button"
+                  className={`mobile-nav-item ${view.type === 'home' && activeHomeSection === 'contact' ? 'active' : ''}`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigateToHomeSection('contact');
+                  }}
+                >
+                  التواصل
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={`mobile-nav-item ${view.type === 'home' ? 'active' : ''}`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigateToHomeSection('top');
+                  }}
+                >
+                  <Home size={16} aria-hidden="true" />
+                  <span>الرئيسية</span>
+                </button>
+                {isSubscribed ? (
+                  <>
+                    <button
+                      type="button"
+                      className={`mobile-nav-item ${view.type === 'projects' || view.type === 'details' ? 'active' : ''}`}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setView({ type: 'projects' });
+                      }}
+                    >
+                      <FolderKanban size={16} aria-hidden="true" />
+                      <span>المشاريع ({projects.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`mobile-nav-item ${view.type === 'new' ? 'active' : ''}`}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        handleOpenNewProject();
+                      }}
+                    >
+                      <PlusCircle size={16} aria-hidden="true" />
+                      <span>مشروع جديد</span>
+                    </button>
+                    {user.plan === 'monthly_trial' && (
+                      <button
+                        type="button"
+                        className="mobile-nav-item"
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          setPreferredPlan('annual');
+                          setView({ type: 'plans', preferredPlan: 'annual' });
+                        }}
+                      >
+                        <CreditCard size={16} aria-hidden="true" />
+                        <span>ترقية للباقة السنوية</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="mobile-nav-item"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setHelpOpen(true);
+                      }}
+                    >
+                      <HelpCircle size={16} aria-hidden="true" />
+                      <span>كيف تستخدمين ميزان؟</span>
+                    </button>
+                  </>
+                ) : (
                   <button
                     type="button"
-                    className="btn-icon-subtle nav-help-btn"
-                    onClick={() => setHelpOpen(true)}
-                    title="كيف تستخدمين التطبيق؟"
-                    aria-label="مساعدة — كيف تستخدمين ميزان"
-                  >
-                    <HelpCircle size={17} aria-hidden="true" />
-                  </button>
-
-                  <button
-                    type="button"
-                    className="nav-tab nav-logout-tab"
-                    onClick={() => void handleLogout()}
-                    title={`تسجيل الخروج (${user.email})`}
-                  >
-                    <LogOut size={15} aria-hidden="true" />
-                    <span>تسجيل الخروج</span>
-                  </button>
-                </>
-              )}
-
-              {/* LOGGED IN BUT NOT PAID YET: Plans + Logout */}
-              {!isSubscribed && (
-                <>
-                  <button
-                    type="button"
-                    className={`nav-tab ${view.type === 'plans' ? 'active' : ''}`}
-                    aria-current={view.type === 'plans' ? 'page' : undefined}
-                    onClick={() => setView({ type: 'plans', preferredPlan })}
+                    className={`mobile-nav-item ${view.type === 'plans' ? 'active' : ''}`}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setView({ type: 'plans', preferredPlan });
+                    }}
                   >
                     <CreditCard size={16} aria-hidden="true" />
                     <span>الباقات والدفع</span>
                   </button>
-
-                  <button
-                    type="button"
-                    className="nav-tab nav-logout-tab"
-                    onClick={() => void handleLogout()}
-                  >
-                    <LogOut size={15} aria-hidden="true" />
-                    <span>تسجيل الخروج</span>
-                  </button>
-                </>
-              )}
-            </nav>
-          )}
-        </div>
+                )}
+                <button
+                  type="button"
+                  className="mobile-nav-item danger"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void handleLogout();
+                  }}
+                >
+                  <LogOut size={16} aria-hidden="true" />
+                  <span>تسجيل الخروج</span>
+                </button>
+              </>
+            )}
+          </nav>
+        )}
       </header>
 
       <main id="main-content" tabIndex={-1} className="page-container">

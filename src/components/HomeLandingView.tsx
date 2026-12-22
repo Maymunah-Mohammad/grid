@@ -127,7 +127,6 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
           <span className="brand-lockup-name">ميزان</span>
           <span className="brand-lockup-tag">تقييم وتوازن المشاريع</span>
         </div>
-        <span className="landing-eyebrow">أداة تشخيص وتوازن المشاريع التجارية</span>
         <h1 id="landing-hero-title" className="landing-title">
           التأكد من توازن قرارات المشروع قبل تنفيذها على أرض الواقع
         </h1>
