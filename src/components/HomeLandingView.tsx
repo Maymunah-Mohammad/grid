@@ -11,7 +11,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Target,
 } from 'lucide-react';
 import { analyzeProject } from '../engine/storyEngine';
 import { submitContactMessage, type AuthUser } from '../services/cloudApi';
@@ -130,10 +129,10 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         </div>
         <span className="landing-eyebrow">أداة تشخيص وتوازن المشاريع التجارية</span>
         <h1 id="landing-hero-title" className="landing-title">
-          تأكّدي من توازن استراتيجية مشروعكِ قبل أن تتحمّلي تكلفة القرار الخطأ
+          التأكد من توازن قرارات المشروع قبل تنفيذها على أرض الواقع
         </h1>
         <p className="landing-sub">
-          «<span className="brand-wordmark">ميزان</span>» يفحص مشروعكِ عبر 30 معياراً أساسياً في 10 محاور مترابطة، يرسم لكِ المخطط النجمي وميزان التوازن فوراً، ويراجع مبرّراتكِ بالذكاء الاصطناعي ليكشف الفجوات وما يجب تجنّبه الآن.
+          «<span className="brand-wordmark">ميزان</span>» يفحص مشروعكِ عبر 30 سؤالاً، يرسم المخطط النجمي وميزان التوازن فوراً، ويراجع مبرّراتكِ بالذكاء الاصطناعي لكشف الفجوات وما يجب تجنّبه الآن.
         </p>
 
         <div className="landing-hero-actions">
@@ -172,19 +171,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             <span className="soft-icon navy" aria-hidden="true">
               <Compass size={19} />
             </span>
-            <h3>30 معياراً عبر 10 محاور</h3>
+            <h3>30 سؤالاً</h3>
             <p>
-              يغطي احتياجات العميل، المنافسة، المنتج، الإيرادات، القوى التفاوضية، التكاليف، قاعدة العملاء، الميزة، السيولة، والتشغيل والفريق.
-            </p>
-          </article>
-
-          <article className="feature-card">
-            <span className="soft-icon emerald" aria-hidden="true">
-              <Target size={19} />
-            </span>
-            <h3>مخطط نجمي وميزان فوري</h3>
-            <p>
-              يرسم توازن مشروعكِ الفعلي مقارنةً بما تتطلبه مرحلتكِ الحالية، فتكتشفين أي خلل أو انحياز بنظرة واحدة.
+              تغطي احتياجات العميل، المنافسة، المنتج، الإيرادات، القوى التفاوضية، التكاليف، قاعدة العملاء، الميزة، السيولة، والتشغيل والفريق.
             </p>
           </article>
 
@@ -217,9 +206,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         aria-labelledby="examples-heading"
       >
         <div className="landing-section-head">
-          <h2 id="examples-heading">الفرق بعينكِ: مثال لمشروع متوازن مقابل مشروع هشّ</h2>
+          <h2 id="examples-heading">أمثلة</h2>
           <p>
-            نفس الأداة — شوفِي كيف يكشف «<span className="brand-wordmark">ميزان</span>» التماسك المالي والاستراتيجي في المثال الأول، وكيف يفضح النزيف الصامت في المثال الثاني.
+            يكشف «<span className="brand-wordmark">ميزان</span>» التوازن المالي والاستراتيجي في المثال الأول، ومواطن الخلل في المثال الثاني.
           </p>
         </div>
 
@@ -273,9 +262,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             </div>
 
             <div className="example-takeaway bad">
-              <strong>أين الخلل الخفي؟</strong>
+              <strong>أين الخلل؟</strong>
               <p>
-                تركيز مفرط على الإعلانات والمظهر وزيادة المبيعات بخصومات مع غياب التسعير الصحي وضبط التكاليف والاحتفاظ والسيولة — النتيجة: طلبات تتزايد بينما الكاش ينزف بصمت!
+                تركيز مفرط على الإعلانات والمظهر والخصومات مع غياب التسعير الصحيح وضبط التكاليف والاحتفاظ والسيولة؛ فتزيد الطلبات بينما تتآكل السيولة تدريجياً.
               </p>
             </div>
           </article>
@@ -289,7 +278,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         aria-labelledby="pricing-heading"
       >
         <div className="landing-section-head">
-          <h2 id="pricing-heading">باقات واضحة وشاملة الضريبة</h2>
+          <h2 id="pricing-heading">باقات الاشتراك</h2>
           <p>ابدئي بشهر تجربة لمشروع واحد، أو وفّري 32% مع الباقة السنوية لعدد غير محدود من المشاريع.</p>
         </div>
 
@@ -311,7 +300,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>الوصول الكامل للـ 30 معياراً و10 محاور</span>
+                <span>الوصول الكامل للـ 30 سؤالاً</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
@@ -355,7 +344,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>كامل الـ 30 معياراً والمخطط النجمي وميزان التوازن</span>
+                <span>كامل الـ 30 سؤالاً والمخطط النجمي وميزان التوازن</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
