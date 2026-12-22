@@ -32,12 +32,12 @@ interface PlansCheckoutViewProps {
 const PLAN_DETAILS = {
   monthly_trial: {
     id: 'monthly_trial' as const,
-    name: 'باقة التجربة الشهرية',
+    name: 'الباقة الشهرية',
     priceTotal: 35,
     oldPrice: null as number | null,
     durationLabel: 'لمدة شهر واحد (30 يوماً)',
     projectsLimitLabel: 'مشروع واحد فقط',
-    badge: 'تجربة سريعة',
+    badge: 'لمشروع واحد',
     features: [
       'مشروع واحد فقط داخل حسابكِ',
       'الوصول الكامل للـ 30 سؤالاً',

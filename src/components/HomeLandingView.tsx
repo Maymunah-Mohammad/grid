@@ -278,14 +278,14 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
       >
         <div className="landing-section-head">
           <h2 id="pricing-heading">باقات الاشتراك</h2>
-          <p>ابدئي بشهر تجربة لمشروع واحد، أو وفّري 32% مع الباقة السنوية لعدد غير محدود من المشاريع.</p>
+          <p>اختاري الباقة الشهرية لمشروع واحد، أو وفّري 32% مع الباقة السنوية لعدد غير محدود من المشاريع.</p>
         </div>
 
         <div className="pricing-two-grid">
-          {/* Monthly Trial */}
+          {/* Monthly Plan */}
           <article className="plan-card">
-            <span className="plan-tag">تجربة سريعة</span>
-            <h3 className="plan-name">باقة التجربة الشهرية</h3>
+            <span className="plan-tag">لمشروع واحد</span>
+            <h3 className="plan-name">الباقة الشهرية</h3>
             <div className="plan-price-row">
               <strong className="plan-price">35</strong>
               <span className="plan-currency">ريال / شهر</span>
@@ -318,7 +318,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             >
               {isSubscribed && user?.plan === 'monthly_trial'
                 ? 'باقتكِ الحالية'
-                : 'ابدئي التجربة بـ 35 ريال'}
+                : 'اشتركي بالباقة الشهرية — 35 ريال'}
             </button>
           </article>
 
