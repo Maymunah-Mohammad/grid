@@ -32,6 +32,17 @@ const HUAWEI_CLIENT_ID = (process.env.HUAWEI_CLIENT_ID || '').trim();
 const MOYASAR_PUBLISHABLE_KEY = (process.env.MOYASAR_PUBLISHABLE_KEY || '').trim();
 const MOYASAR_SECRET_KEY = (process.env.MOYASAR_SECRET_KEY || '').trim();
 const MOYASAR_IS_TEST = MOYASAR_PUBLISHABLE_KEY.startsWith('pk_test_');
+const DEFAULT_SITE_URL = 'https://grid-production-8bce75cc.up.railway.app';
+const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || DEFAULT_SITE_URL).trim().replace(/\/+$/, '');
+const MARKETING_CONFIG = {
+  publicSiteUrl: PUBLIC_SITE_URL,
+  ga4Id: (process.env.GA4_MEASUREMENT_ID || '').trim(),
+  clarityId: (process.env.CLARITY_PROJECT_ID || '').trim(),
+  tiktokPixelId: (process.env.TIKTOK_PIXEL_ID || '').trim(),
+  snapPixelId: (process.env.SNAP_PIXEL_ID || '').trim(),
+  metaPixelId: (process.env.META_PIXEL_ID || '').trim(),
+  xPixelId: (process.env.X_PIXEL_ID || '').trim(),
+};
 const PLAN_PRICES_HALALAS = {
   monthly_trial: 3500, // 35 SAR VAT-inclusive
   annual: 28500, // 285 SAR VAT-inclusive
@@ -59,6 +70,7 @@ const LOCAL_FEEDBACK_PATH = path.join(__dirname, '.local-feedback.json');
 const LOCAL_CONTACTS_PATH = path.join(__dirname, '.local-contacts.json');
 const LOCAL_PAYMENTS_PATH = path.join(__dirname, '.local-payments.json');
 const LOCAL_AI_USAGE_PATH = path.join(__dirname, '.local-ai-usage.json');
+const LOCAL_MARKETING_EVENTS_PATH = path.join(__dirname, '.local-marketing-events.json');
 
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 
@@ -262,6 +274,22 @@ async function initDatabase() {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         PRIMARY KEY (user_email, period_key)
       );
+      CREATE TABLE IF NOT EXISTS grid_marketing_events (
+        id TEXT PRIMARY KEY,
+        event_name TEXT NOT NULL,
+        session_id TEXT NOT NULL DEFAULT '',
+        path TEXT NOT NULL DEFAULT '/',
+        utm_source TEXT NOT NULL DEFAULT '',
+        utm_medium TEXT NOT NULL DEFAULT '',
+        utm_campaign TEXT NOT NULL DEFAULT '',
+        referrer TEXT NOT NULL DEFAULT '',
+        metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_grid_marketing_events_created
+        ON grid_marketing_events (created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_grid_marketing_events_name
+        ON grid_marketing_events (event_name, created_at DESC);
     `);
 
     // One-time seed for the user's Pilates Studio project in cloud PostgreSQL
@@ -431,6 +459,7 @@ app.get('/api/auth/me', async (req, res) => {
       aiQuota,
       cloudEnabled: dbReady,
       aiReady: Boolean(GEMINI_API_KEY),
+      marketingConfig: MARKETING_CONFIG,
     });
   } catch (err) {
     console.error('[auth] /me error:', err);
@@ -533,7 +562,7 @@ app.post('/api/auth/google', async (req, res) => {
     return res.json({ user: publicUser });
   } catch (err) {
     console.error('[auth] Google token verification failed:', err);
-    return res.status(401).json({ error: 'فشل التحقق من جلسة Google. حاولي مرة أخرى.' });
+    return res.status(401).json({ error: 'فشل التحقق من جلسة Google. حاول مرة أخرى.' });
   }
 });
 
@@ -669,7 +698,7 @@ app.post('/api/billing/moyasar/confirm', requireAuth, async (req, res) => {
       }
       if (callbackStatus !== 'paid') {
         return res.status(402).json({
-          error: 'لم تكتمل عملية الدفع التجريبية. تأكدي من استخدام بطاقة اختبار ميسّر والموافقة في شاشة 3DS.',
+          error: 'لم تكتمل عملية الدفع التجريبية. تأكد من استخدام بطاقة اختبار ميسّر والموافقة في شاشة 3DS.',
         });
       }
     }
@@ -701,7 +730,7 @@ app.post('/api/billing/moyasar/confirm', requireAuth, async (req, res) => {
     return res.json({ user: publicUser, verifiedByServer, mode: MOYASAR_IS_TEST ? 'test' : 'live' });
   } catch (err) {
     console.error('[billing] moyasar confirm error:', err);
-    return res.status(500).json({ error: 'حدث خطأ أثناء تأكيد الدفع مع ميسّر. حاولي مرة أخرى.' });
+    return res.status(500).json({ error: 'حدث خطأ أثناء تأكيد الدفع مع ميسّر. حاول مرة أخرى.' });
   }
 });
 
@@ -782,7 +811,7 @@ app.put('/api/projects/:id', requireSubscribed, async (req, res) => {
       if ((countRes.rows[0]?.cnt ?? 0) >= req.user.maxProjects) {
         return res.status(403).json({
           error:
-            'الباقة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط. يمكنكِ الترقية إلى الباقة السنوية (285 ريال) لعدد غير محدود من المشاريع.',
+            'الباقة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط. يمكنك الترقية إلى الباقة السنوية (285 ريال) لعدد غير محدود من المشاريع.',
         });
       }
     }
@@ -1011,8 +1040,8 @@ app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
     if (used >= limit) {
       const msg =
         req.user.plan === 'monthly_trial'
-          ? `وصلتِ للحد الشهري للتحليلات (${limit} تحليل شهرياً). يمكنكِ الترقية للباقة السنوية للحصول على 300 تحليل سنوياً.`
-          : `وصلتِ للحد السنوي للتحليلات (${limit} تحليل سنوياً). يتجدد الرصيد تلقائياً مع بداية الفترة القادمة.`;
+          ? `وصلت للحد الشهري للتحليلات (${limit} تحليل شهرياً). يمكنك الترقية للباقة السنوية للحصول على 300 تحليل سنوياً.`
+          : `وصلت للحد السنوي للتحليلات (${limit} تحليل سنوياً). يتجدد الرصيد تلقائياً مع بداية الفترة القادمة.`;
       return res.status(429).json({
         error: msg,
         aiQuota: { used, limit, remaining: 0, periodLabel, unlimited: false },
@@ -1026,7 +1055,7 @@ app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
   if (!isOwner && elapsed < AI_COOLDOWN_MS) {
     const waitSec = Math.ceil((AI_COOLDOWN_MS - elapsed) / 1000);
     return res.status(429).json({
-      error: `انتظري ${waitSec} ثانية قبل إعادة تشغيل التحليل.`,
+      error: `انتظر ${waitSec} ثانية قبل إعادة تشغيل التحليل.`,
     });
   }
   aiLastCallAt.set(userEmail, Date.now());
@@ -1038,15 +1067,15 @@ app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
     const safeStageLabel = String(body?.stageLabel || '').trim().slice(0, 120);
     const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
-    const systemInstruction = `أنت مستشار استراتيجية أعمال خبير بمنهجية «ميزان» لتقييم وتوازن المشاريع (10 محاور × 3 عناصر = 30 نقطة تغطي الجاذبية والطلب، الربحية والمالية، والاستدامة والتشغيل)، وتخاطب رائدة أعمال بلغة عربية واضحة، هادئة، صادقة، ومباشرة بدون حشو أو مجاملة.
+    const systemInstruction = `أنت مستشار استراتيجية أعمال خبير بمنهجية «ميزان» لتقييم وتوازن المشاريع (10 محاور × 3 عناصر = 30 نقطة تغطي الجاذبية والطلب، الربحية والمالية، والاستدامة والتشغيل)، وتخاطب رائد/رائدة أعمال بلغة عربية واضحة، هادئة، صادقة، ومباشرة بدون حشو أو مجاملة (باستخدام صيغة المخاطب العامة).
 
 مهمتك ثلاثية:
-1. مراجعة كل نقطة وضعت عليها المستخدمة Check في مصفوفة «ميزان»، والحكم على تبريرها المكتوب بموضوعية وصرامة لطيفة:
+1. مراجعة كل نقطة وضع عليها المستخدم Check في مصفوفة «ميزان»، والحكم على تبريره المكتوب بموضوعية وصرامة لطيفة:
    - "valid": التبرير حقيقي وملموس ويحقق فعلياً معنى النقطة (مثلاً: دليل سوقي، أرقام، ممارسة فعلية، ترخيص، أو ميزة يصعب تقليدها).
-   - "needs_proof": الاتجاه سليم لكنه ما زال افتراضاً عاماً أو لم تكتب المستخدمة دليلاً كافياً بعد.
+   - "needs_proof": الاتجاه سليم لكنه ما زال افتراضاً عاماً أو لم يكتب المستخدم دليلاً كافياً بعد.
    - "invalid": التبرير غير صحيح استراتيجياً أو يناقض مفهوم النقطة (مثلاً: كتابة "الكل يحب المنتج" في المشكلة والنتيجة، أو "جودتنا عالية وسعرنا أرخص" في زاوية التفرد، أو خلط مفهوم النقطة بشيء آخر).
-2. كتابة قصة واقعية مترابطة ومختصرة (2 إلى 3 فقرات قصيرة فقط) باسم مشروعها تشرح فيها: وش المتوقع إنه يصير فعلياً في السوق والمالية والتشغيل والاستمرارية بناءً على النقاط الصحيحة اللي غطّتها والنقاط اللي تركتها أو أخطأت في تقييمها.
-3. تحديد 3 إلى 4 أشياء واضحة ومباشرة يفترض تتجنبها حالياً في مشروعها بالذات ولماذا.
+2. كتابة قصة واقعية مترابطة ومختصرة (2 إلى 3 فقرات قصيرة فقط) باسم المشروع تشرح فيها: ما المتوقع حدوثه فعلياً في السوق والمالية والتشغيل والاستمرارية بناءً على النقاط الصحيحة التي غطّيتها والنقاط التي تركتها أو أخطأت في تقييمها.
+3. تحديد 3 إلى 4 أشياء واضحة ومباشرة يُفترض تجنّبها حالياً في هذا المشروع بالذات ولماذا.
 
 احرص على الإيجاز وعدم التشتّت: كل تعليق على Check يكون جملة واحدة أو جملتين بحد أقصى.`;
 
@@ -1064,7 +1093,7 @@ app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
             .map((p) => {
               const safeReason =
                 typeof p?.userReason === 'string' ? p.userReason.trim().slice(0, 400) : '';
-              return `- [${p.id}] ${p.titleAr} (${p.bookTerm} — مربع ${p.boxName}): ${p.briefAr}\n  تبرير المستخدمة: ${safeReason ? `"${safeReason}"` : '(لم تكتب تبريراً)'}`;
+              return `- [${p.id}] ${p.titleAr} (${p.bookTerm} — مربع ${p.boxName}): ${p.briefAr}\n  تبرير المستخدم: ${safeReason ? `"${safeReason}"` : '(لم يكتب تبريراً)'}`;
             })
             .join('\n');
 
@@ -1077,10 +1106,10 @@ app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
 ${safeProjectIdea}
 المرحلة الحالية: ${safeStageLabel}
 
-النقاط التي وضعت عليها المستخدمة Check مع تبريرها:
+النقاط التي وضع عليها المستخدم Check مع تبريره:
 ${checkedListText}
 
-النقاط التي تركتها بدون Check:
+النقاط التي تركها بدون Check:
 ${uncheckedListText || 'لا يوجد'}
 
 استفد من كل تفاصيل المشروع المذكورة أعلاه في فحص كل نقطة من النقاط المحددة بدقة (بنفس id بالضبط)، ثم اكتب القصة المتوقعة وما يجب تجنّبه حالياً بشكل مخصّص تماماً لهذا المشروع.`;
@@ -1215,7 +1244,7 @@ app.post('/api/feedback', requireSubscribed, async (req, res) => {
     return res.status(201).json({ ok: true, feedback: entry });
   } catch (err) {
     console.error('[feedback] save error:', err);
-    return res.status(500).json({ error: 'تعذر حفظ تقييمكِ حالياً.' });
+    return res.status(500).json({ error: 'تعذر حفظ تقييمك حالياً.' });
   }
 });
 
@@ -1253,7 +1282,7 @@ app.post('/api/contact', async (req, res) => {
     return res.status(400).json({ error: 'يرجى إدخال بريد إلكتروني صحيح.' });
   }
   if (!message || message.length < 5) {
-    return res.status(400).json({ error: 'يرجى كتابة رسالتكِ أولاً.' });
+    return res.status(400).json({ error: 'يرجى كتابة رسالتك أولاً.' });
   }
 
   const entry = {
@@ -1287,23 +1316,172 @@ app.post('/api/contact', async (req, res) => {
     return res.status(201).json({ ok: true });
   } catch (err) {
     console.error('[contact] save error:', err);
-    return res.status(500).json({ error: 'تعذر إرسال الرسالة حالياً. حاولي مرة أخرى.' });
+    return res.status(500).json({ error: 'تعذر إرسال الرسالة حالياً. حاول مرة أخرى.' });
   }
+});
+
+// ==================== FIRST-PARTY MARKETING ANALYTICS ====================
+const ALLOWED_MARKETING_EVENTS = new Set([
+  'page_view',
+  'mini_check_interact',
+  'mini_check_complete',
+  'click_join_cta',
+  'view_auth',
+  'sign_up',
+  'login',
+  'view_checkout',
+  'select_plan',
+  'purchase',
+  'contact_submit',
+  'faq_toggle',
+]);
+
+app.post('/api/analytics/event', async (req, res) => {
+  const rawEvent = typeof req.body?.event === 'string' ? req.body.event.trim() : '';
+  if (!ALLOWED_MARKETING_EVENTS.has(rawEvent)) {
+    return res.status(400).json({ ok: false });
+  }
+
+  const attr = req.body?.attribution && typeof req.body.attribution === 'object' ? req.body.attribution : {};
+  const meta = req.body?.metadata && typeof req.body.metadata === 'object' ? req.body.metadata : {};
+  const entry = {
+    id: `ev_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    event_name: rawEvent,
+    session_id: String(req.body?.sessionId || '').trim().slice(0, 64),
+    path: String(req.body?.path || '/').trim().slice(0, 120),
+    utm_source: String(attr.utm_source || '').trim().slice(0, 100),
+    utm_medium: String(attr.utm_medium || '').trim().slice(0, 100),
+    utm_campaign: String(attr.utm_campaign || '').trim().slice(0, 120),
+    referrer: String(attr.referrer || 'direct').trim().slice(0, 120),
+    metadata: meta,
+    created_at: new Date().toISOString(),
+  };
+
+  try {
+    if (dbReady && pool) {
+      await pool.query(
+        `INSERT INTO grid_marketing_events
+         (id, event_name, session_id, path, utm_source, utm_medium, utm_campaign, referrer, metadata, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10)`,
+        [
+          entry.id,
+          entry.event_name,
+          entry.session_id,
+          entry.path,
+          entry.utm_source,
+          entry.utm_medium,
+          entry.utm_campaign,
+          entry.referrer,
+          JSON.stringify(entry.metadata),
+          entry.created_at,
+        ]
+      );
+    } else {
+      let list = [];
+      try {
+        if (fs.existsSync(LOCAL_MARKETING_EVENTS_PATH)) {
+          list = JSON.parse(fs.readFileSync(LOCAL_MARKETING_EVENTS_PATH, 'utf-8'));
+          if (!Array.isArray(list)) list = [];
+        }
+      } catch {
+        list = [];
+      }
+      list.unshift(entry);
+      if (list.length > 2000) list = list.slice(0, 2000);
+      fs.writeFileSync(LOCAL_MARKETING_EVENTS_PATH, JSON.stringify(list, null, 2), 'utf-8');
+    }
+    return res.status(202).json({ ok: true });
+  } catch (err) {
+    console.error('[analytics] save error:', err);
+    return res.status(202).json({ ok: false });
+  }
+});
+
+app.get('/api/analytics/summary', requireAuth, async (req, res) => {
+  if (OWNER_EMAILS.length > 0 && !OWNER_EMAILS.includes(req.user.email.toLowerCase())) {
+    return res.status(403).json({ error: 'غير مصرّح.' });
+  }
+  try {
+    if (dbReady && pool) {
+      const [byEvent, bySource] = await Promise.all([
+        pool.query(
+          `SELECT event_name, COUNT(*)::int AS total, COUNT(DISTINCT session_id)::int AS unique_sessions
+           FROM grid_marketing_events
+           WHERE created_at >= NOW() - INTERVAL '30 days'
+           GROUP BY event_name
+           ORDER BY total DESC`
+        ),
+        pool.query(
+          `SELECT COALESCE(NULLIF(utm_source, ''), referrer, 'direct') AS source,
+                  COALESCE(NULLIF(utm_campaign, ''), '-') AS campaign,
+                  COUNT(DISTINCT session_id)::int AS sessions,
+                  COUNT(*) FILTER (WHERE event_name = 'sign_up')::int AS signups,
+                  COUNT(*) FILTER (WHERE event_name = 'purchase')::int AS purchases
+           FROM grid_marketing_events
+           WHERE created_at >= NOW() - INTERVAL '30 days'
+           GROUP BY source, campaign
+           ORDER BY sessions DESC
+           LIMIT 50`
+        ),
+      ]);
+      return res.json({ windowDays: 30, byEvent: byEvent.rows, bySource: bySource.rows });
+    }
+
+    const list = fs.existsSync(LOCAL_MARKETING_EVENTS_PATH)
+      ? JSON.parse(fs.readFileSync(LOCAL_MARKETING_EVENTS_PATH, 'utf-8'))
+      : [];
+    const counts = {};
+    for (const ev of list) {
+      counts[ev.event_name] = (counts[ev.event_name] || 0) + 1;
+    }
+    return res.json({ windowDays: 30, totalLocalEvents: list.length, counts });
+  } catch (err) {
+    console.error('[analytics] summary error:', err);
+    return res.status(500).json({ error: 'تعذر قراءة ملخص التحليلات.' });
+  }
+});
+
+// ==================== DYNAMIC SEO ROUTES (robots.txt & sitemap.xml) ====================
+app.get('/robots.txt', (_req, res) => {
+  res.type('text/plain; charset=utf-8');
+  res.send(
+    `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${PUBLIC_SITE_URL}/sitemap.xml\n`
+  );
+});
+
+app.get('/sitemap.xml', (_req, res) => {
+  const today = new Date().toISOString().slice(0, 10);
+  res.type('application/xml; charset=utf-8');
+  res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${PUBLIC_SITE_URL}/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
+`);
 });
 
 // ==================== STATIC SPA SERVING (PRODUCTION) ====================
 if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
+  const renderedIndexHtml = fs
+    .readFileSync(path.join(DIST_DIR, 'index.html'), 'utf-8')
+    .replaceAll(DEFAULT_SITE_URL, PUBLIC_SITE_URL);
+
   // Serve Apple Pay / domain verification files inside /.well-known/ cleanly
   app.use(
     '/.well-known',
     express.static(path.join(DIST_DIR, '.well-known'), { dotfiles: 'allow' })
   );
-  app.use(express.static(DIST_DIR));
+  app.use(express.static(DIST_DIR, { index: false }));
   app.use((req, res, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api/') || req.path.startsWith('/.well-known/')) {
       return next();
     }
-    return res.sendFile(path.join(DIST_DIR, 'index.html'));
+    res.type('text/html; charset=utf-8');
+    return res.send(renderedIndexHtml);
   });
 }
 

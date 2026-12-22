@@ -1,4 +1,5 @@
 import type { Project } from '../types/project';
+import type { MarketingConfig } from './analytics';
 
 export type SubscriptionPlan = 'none' | 'monthly_trial' | 'annual';
 
@@ -33,6 +34,7 @@ export interface SessionStatus {
   aiQuota: AiQuotaInfo | null;
   cloudEnabled: boolean;
   aiReady: boolean;
+  marketingConfig?: MarketingConfig;
 }
 
 export async function fetchSessionStatus(): Promise<SessionStatus> {
@@ -53,6 +55,7 @@ export async function fetchSessionStatus(): Promise<SessionStatus> {
       aiQuota: null,
       cloudEnabled: false,
       aiReady: false,
+      marketingConfig: undefined,
     };
   }
 }
@@ -225,6 +228,6 @@ export async function submitContactMessage(params: {
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(data.error || 'تعذر إرسال رسالتكِ حالياً.');
+    throw new Error(data.error || 'تعذر إرسال رسالتك حالياً.');
   }
 }

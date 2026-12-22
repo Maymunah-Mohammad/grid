@@ -36,7 +36,7 @@ declare global {
 interface LoginScreenProps {
   googleClientId: string;
   initialMode?: 'register' | 'login';
-  onSuccess: (user: AuthUser) => void;
+  onSuccess: (user: AuthUser, isNewAccount?: boolean) => void;
   onBackHome: () => void;
 }
 
@@ -87,7 +87,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         setProviderNotice(null);
         try {
           const user = await verifyGoogleCredential(response.credential);
-          onSuccess(user);
+          onSuccess(user, mode === 'register');
         } catch (err: unknown) {
           setError(err instanceof Error ? err.message : 'فشل تسجيل الدخول بحساب Google.');
         } finally {
@@ -111,7 +111,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setError(null);
     if (!googleClientId) {
       setProviderNotice(
-        'دخول Google مفعّل أونلاين على رابط Railway؛ للتجربة هنا محلياً يمكنكِ إنشاء حساب أو الدخول بالإيميل العادي أدناه فوراً.'
+        'دخول Google مفعّل في النسخة السحابية للموقع؛ للتجربة هنا محلياً يمكنك إنشاء حساب أو الدخول بالبريد الإلكتروني أدناه فوراً.'
       );
     }
   };
@@ -126,7 +126,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         mode === 'register'
           ? await registerWithEmail({ name, email, password })
           : await loginWithEmail({ email, password });
-      onSuccess(user);
+      onSuccess(user, mode === 'register');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'حدث خطأ أثناء تسجيل الدخول.');
     } finally {
@@ -165,8 +165,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </h1>
         <p className="auth-sub">
           {mode === 'register'
-            ? 'أنشئ حسابكِ في ثوانٍ ثم اختر الباقة المناسبة للبدء في تقييم مشروعكِ.'
-            : 'سجّل دخولكِ للوصول إلى مشاريعكِ المحفوظة في السحابة.'}
+            ? 'أنشئ حسابك في ثوانٍ ثم اختر الباقة المناسبة للبدء في تقييم مشروعك.'
+            : 'سجّل دخولك للوصول إلى مشاريعك المحفوظة في السحابة.'}
         </p>
 
         {/* Social Provider: Google */}
@@ -213,7 +213,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 className="input-clean"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="مثال: ميمونة محمد"
+                placeholder="الاسم الكامل"
                 required
                 autoComplete="name"
               />
@@ -278,7 +278,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <div className="auth-mode-switch">
           {mode === 'register' ? (
             <>
-              <span>لديكِ حساب مسبقاً؟</span>
+              <span>لديك حساب مسبقاً؟</span>
               <button
                 type="button"
                 className="link-inline-btn"
@@ -287,13 +287,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   setMode('login');
                 }}
               >
-                سجّلي الدخول هنا
+                سجّل الدخول هنا
               </button>
             </>
           ) : (
             <>
               <span>
-                مستخدمة جديدة في <span className="brand-wordmark">ميزان</span>؟
+                مستخدم جديد في <span className="brand-wordmark">ميزان</span>؟
               </span>
               <button
                 type="button"
@@ -303,7 +303,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   setMode('register');
                 }}
               >
-                أنشئي حساباً جديداً
+                أنشئ حساباً جديداً
               </button>
             </>
           )}

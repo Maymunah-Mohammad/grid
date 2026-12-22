@@ -102,10 +102,10 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
       {step === 1 && (
         <section className="wizard-card-narrow" aria-labelledby="wizard-step1-title">
           <h1 id="wizard-step1-title" className="wizard-title">
-            عرّفيني بمشروعكِ
+            عرّفنا بمشروعك
           </h1>
           <p className="wizard-sub">
-            الخطوة ١ من ٢ — أسئلة بسيطة لتخصيص التحليل والقصة المتوقعة لمشروعكِ.
+            الخطوة ١ من ٢ — أسئلة بسيطة لتخصيص التحليل والقصة المتوقعة لمشروعك.
           </p>
 
           <div className="form-field">
@@ -133,14 +133,14 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               </span>
             ) : (
               <span id="proj-name-hint" className="field-hint">
-                سيظهر هذا الاسم في قائمة مشاريعكِ وداخل القصة التحليلية.
+                سيظهر هذا الاسم في قائمة مشاريعك وداخل القصة التحليلية.
               </span>
             )}
           </div>
 
           <div className="form-field">
             <label htmlFor="new-proj-idea">
-              احكِ لنا عن مشروعكِ بتفاصيل التفاصيل
+              احكِ لنا عن مشروعك بتفاصيل التفاصيل
             </label>
             <textarea
               id="new-proj-idea"
@@ -150,10 +150,10 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               value={idea}
               onChange={(e) => setIdea(e.target.value)}
               aria-describedby="proj-idea-hint proj-privacy-note"
-              placeholder="اكتبي كل تفاصيل مشروعكِ بحرية وبدون اختصار: ما الخدمة أو المنتج بالضبط؟ من العميل المستهدف وفي أي مدينة؟ كيف التسعير وما هي التكاليف المتوقعة (إيجار، فريق، تجهيزات)؟ من هم المنافسون؟ وما أكبر تحدٍ أو سؤال يشغل بالكِ حالياً؟ كلما زادت التفاصيل كان تقييم Gemini والقصة المتوقعة أدق بكثير لمشروعكِ..."
+              placeholder="اكتب كل تفاصيل مشروعك بحرية وبدون اختصار: ما الخدمة أو المنتج بالضبط؟ من العميل المستهدف وفي أي مدينة؟ كيف التسعير وما هي التكاليف المتوقعة (إيجار، فريق، تجهيزات)؟ من هم المنافسون؟ وما أكبر تحدٍ أو سؤال يشغل بالك حالياً؟ كلما زادت التفاصيل كان تقييم Gemini والقصة المتوقعة أدق بكثير لمشروعك..."
             />
             <span id="proj-idea-hint" className="field-hint">
-              لا تترددي في التفصيل — الأرقام، التحديات، والافتراضات الواقعية تساعد «<span className="brand-wordmark">ميزان</span>» و Gemini على تقديم قراءة مخصّصة ودقيقة لمشروعكِ.
+              لا تتردد في التفصيل — الأرقام، التحديات، والافتراضات الواقعية تساعد «<span className="brand-wordmark">ميزان</span>» و Gemini على تقديم قراءة مخصّصة ودقيقة لمشروعك.
             </span>
 
             <div id="proj-privacy-note" className="privacy-assurance-box" role="note">
@@ -163,10 +163,10 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               <div className="privacy-copy">
                 <strong>
                   <ShieldCheck size={14} aria-hidden="true" />
-                  خصوصيتكِ وبيانات مشروعكِ محمية وسرّية بالكامل
+                  خصوصيتك وبيانات مشروعك محمية وسرّية بالكامل
                 </strong>
                 <p>
-                  جميع تفاصيل مشروعكِ وأفكاركِ وأرقامكِ محفوظة بشكل خاص ومرتبط بحسابكِ وحدكِ؛ لا يطّلع عليها أي مستخدم آخر، ولا تُنشر ولا تُشارك مع أي طرف ثالث، ولا تُستخدم في تدريب نماذج الذكاء الاصطناعي.
+                  جميع تفاصيل مشروعك وأفكارك وأرقامك محفوظة بشكل خاص ومرتبطة بحسابك وحدك؛ لا يطّلع عليها أي مستخدم آخر، ولا تُنشر ولا تُشارك مع أي طرف ثالث، ولا تُستخدم في تدريب نماذج الذكاء الاصطناعي.
                 </p>
               </div>
             </div>
@@ -209,10 +209,10 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
           <div className="wizard-grid-head">
             <div>
               <h1 id="wizard-step2-title" className="wizard-title">
-                حدّدي النقاط المتحققة حالياً في «{name.trim() || 'مشروعكِ'}»
+                حدّد النقاط المتحققة حالياً في «{name.trim() || 'مشروعك'}»
               </h1>
               <p className="wizard-sub">
-                الخطوة ٢ من ٢ — عند وضع ✓ على أي نقطة، اكتبي بسطر واحد الدليل أو السبب، وسيراجع الذكاء الاصطناعي صحته.
+                الخطوة ٢ من ٢ — عند وضع ✓ على أي نقطة، اكتب بسطر واحد الدليل أو السبب، وسيراجع الذكاء الاصطناعي صحته.
               </p>
             </div>
             <span className="counter-badge" dir="ltr" aria-live="polite">
@@ -271,7 +271,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
                                 maxLength={400}
                                 value={reasons[itemId] ?? ''}
                                 onChange={(e) => updateReason(itemId, e.target.value)}
-                                placeholder="وش الدليل أو السبب اللي يخليكِ تسوّين Check هنا؟"
+                                placeholder="ما الدليل أو السبب الذي يؤكد تحقق هذه النقطة؟"
                               />
                             </div>
                           )}
@@ -291,7 +291,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
             </button>
             <div className="sticky-bar-right">
               <span className="sticky-count">
-                اخترتِ <strong>{checkedItems.length}</strong> من 30 نقطة
+                اخترت <strong>{checkedItems.length}</strong> من 30 نقطة
               </span>
               <button type="button" className="btn-primary" onClick={handleFinish}>
                 {aiReady && checkedItems.length > 0 && <Sparkles size={15} />}

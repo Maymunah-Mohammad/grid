@@ -4,8 +4,10 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  ChevronDown,
   Compass,
   Loader2,
+  Lock,
   Mail,
   Send,
   ShieldAlert,
@@ -13,9 +15,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { analyzeProject } from '../engine/storyEngine';
+import { trackEvent } from '../services/analytics';
 import { submitContactMessage, type AuthUser } from '../services/cloudApi';
 import type { Project } from '../types/project';
 import { BalanceGauge } from './BalanceGauge';
+import { MiniBalanceCheck } from './MiniBalanceCheck';
 import { StarPlot } from './StarPlot';
 
 const GOOD_DEMO_PROJECT: Project = {
@@ -61,6 +65,39 @@ const BAD_DEMO_PROJECT: Project = {
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
+const FAQ_ITEMS = [
+  {
+    id: 'vs-chatgpt',
+    q: 'ما الذي يميّز «ميزان» عن سؤال عام لأدوات الذكاء الاصطناعي؟',
+    a: 'الأدوات العامة تجيب بحسب ما تتذكر سؤاله فقط. أما «ميزان» فيمرّ بمشروعك على هيكل ثابت من 10 محاور و30 نقطة مترابطة (الطلب والعميل، الربحية والمالية، الاستدامة والتشغيل)، يرسم المخطط النجمي وميزان التوازن فوراً، ثم يراجع تبريرك لكل نقطة ويستبعد الاختيارات غير المبنية على دليل فعلي من رفع الدرجة.',
+  },
+  {
+    id: 'privacy',
+    q: 'هل تفاصيل مشروعي وأرقامي سرّية؟',
+    a: 'نعم بالكامل. مشاريعك محفوظة بشكل خاص ومرتبطة بحسابك وحدك؛ إدارة الموقع لا تفتح مشاريعك ولا تطّلع عليها، ولا تُشارك مع أي طرف ثالث أو تُستخدم في إعلانات، ويمكنك تصدير نسخة احتياطية أو حذف أي مشروع نهائياً متى شئت.',
+  },
+  {
+    id: 'auto-renew',
+    q: 'هل يوجد تجديد تلقائي أو رسوم خفية بعد الدفع؟',
+    a: 'لا يوجد أي تجديد تلقائي إجباري ولا رسوم إلغاء. تدفع مرة واحدة (35 ريالاً للشهر أو 285 ريالاً للسنة شامل ضريبة القيمة المضافة)، وعند انتهاء المدة يتوقف الاشتراك تلقائياً دون أي خصم إضافي.',
+  },
+  {
+    id: 'plans-diff',
+    q: 'ما الفرق بين الباقة الشهرية والباقة السنوية؟',
+    a: 'الباقة الشهرية (35 ريالاً) مناسبة لاختبار مشروع واحد مع ما يصل إلى 50 تحليل ذكاء اصطناعي خلال الشهر. أما الباقة السنوية (285 ريالاً — توفّر 32%) فتفتح عدداً غير محدود من المشاريع والسيناريوهات لمدة سنة كاملة مع حتى 300 تحليل ذكاء اصطناعي سنوياً.',
+  },
+  {
+    id: 'legal-advice',
+    q: 'هل يغني «ميزان» عن المستشار المالي أو القانوني؟',
+    a: 'لا. «ميزان» أداة تشخيص وتنظيم قرارات تساعدك على رؤية الصورة الكاملة واكتشاف الفجوات مبكراً قبل التنفيذ، لكنه ليس بديلاً عن الاستشارة القانونية أو المالية الرسمية، وقرارك التجاري النهائي يعود لك وحدك.',
+  },
+  {
+    id: 'support',
+    q: 'كيف يتم التفعيل بعد الدفع، وماذا لو واجهت مشكلة تقنية؟',
+    a: 'يُفعَّل حسابك وتُفتح لوحة المشاريع مباشرة فور تأكيد الدفع عبر بوابة «ميسّر». ونظراً لأن الخدمة رقمية وتُفعَّل فوراً فالمبالغ غير قابلة للاسترجاع، وإذا واجهت أي مشكلة تقنية تواصل معنا عبر نموذج التواصل بالأسفل وسنتابعها ونحلها لك في أقرب وقت.',
+  },
+];
+
 interface HomeLandingViewProps {
   user: AuthUser | null;
   onJoinClick: (preferredPlan?: 'monthly_trial' | 'annual') => void;
@@ -75,6 +112,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
   const goodAnalysis = useMemo(() => analyzeProject(GOOD_DEMO_PROJECT), []);
   const badAnalysis = useMemo(() => analyzeProject(BAD_DEMO_PROJECT), []);
 
+  const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactMsg, setContactMsg] = useState('');
@@ -95,18 +133,20 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         email: contactEmail,
         message: contactMsg,
       });
+      trackEvent('contact_submit');
       setContactSent(true);
       setContactName('');
       setContactEmail('');
       setContactMsg('');
     } catch (err: unknown) {
-      setContactError(err instanceof Error ? err.message : 'تعذر إرسال رسالتكِ حالياً.');
+      setContactError(err instanceof Error ? err.message : 'تعذر إرسال رسالتك حالياً.');
     } finally {
       setContactSending(false);
     }
   };
 
   const handlePlanCta = (plan: 'monthly_trial' | 'annual') => {
+    trackEvent('click_join_cta', { source: `pricing_${plan}`, plan });
     if (isSubscribed && user?.plan === 'annual') {
       onGoToProjects();
       return;
@@ -131,7 +171,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
           التأكد من توازن قرارات المشروع قبل تنفيذها على أرض الواقع
         </h1>
         <p className="landing-sub">
-          «<span className="brand-wordmark">ميزان</span>» يفحص مشروعكِ عبر 30 سؤالاً، يرسم المخطط النجمي وميزان التوازن فوراً، ويراجع مبرّراتكِ بالذكاء الاصطناعي لكشف الفجوات وما يجب تجنّبه الآن.
+          «<span className="brand-wordmark">ميزان</span>» يفحص مشروعك عبر 30 سؤالاً استراتيجياً، يرسم المخطط النجمي وميزان التوازن فوراً، ويراجع مبرّراتك بالذكاء الاصطناعي لكشف الفجوات وما يجب تجنّبه الآن.
         </p>
 
         <div className="landing-hero-actions">
@@ -144,15 +184,32 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             <button
               type="button"
               className="btn-primary btn-lg"
-              onClick={() => onJoinClick()}
+              onClick={() => {
+                trackEvent('click_join_cta', { source: 'hero' });
+                onJoinClick();
+              }}
             >
               {user ? 'اختيار الباقة وإتمام الاشتراك' : 'انضم الآن'}
               <ArrowLeft size={17} aria-hidden="true" />
             </button>
           )}
-          <a href="#live-examples" className="btn-outline btn-lg landing-anchor-btn">
-            شاهدي مثالين حيّين
+          <a href="#try-mini" className="btn-outline btn-lg landing-anchor-btn">
+            جرّب الفحص السريع مجاناً
           </a>
+        </div>
+
+        <div className="hero-trust-strip" aria-label="ضمانات الاستخدام">
+          <span>
+            <Lock size={13} aria-hidden="true" />
+            خصوصية تامة لمشاريعك
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <ShieldCheck size={13} aria-hidden="true" />
+            بدون تجديد تلقائي
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>تفعيل فوري عبر ميسّر (مدى · فيزا · ماستركارد)</span>
         </div>
       </section>
 
@@ -160,7 +217,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
       <section className="landing-section" aria-labelledby="features-heading">
         <div className="landing-section-head">
           <h2 id="features-heading">
-            ليش «<span className="brand-wordmark">ميزان</span>» يفرق معكِ في قرارات المشروع؟
+            ليش «<span className="brand-wordmark">ميزان</span>» يفرق معك في قرارات المشروع؟
           </h2>
           <p>مصمّم بهدوء ووضوح لروّاد ورائدات الأعمال بدون تعقيد أكاديمي أو تشتّت.</p>
         </div>
@@ -170,7 +227,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             <span className="soft-icon navy" aria-hidden="true">
               <Compass size={19} />
             </span>
-            <h3>30 سؤالاً</h3>
+            <h3>30 سؤالاً عبر 10 محاور</h3>
             <p>
               تغطي احتياجات العميل، المنافسة، المنتج، الإيرادات، القوى التفاوضية، التكاليف، قاعدة العملاء، الميزة، السيولة، والتشغيل والفريق.
             </p>
@@ -182,7 +239,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             </span>
             <h3>تدقيق المبرّرات بالذكاء الاصطناعي</h3>
             <p>
-              لا يكتفي بوضع علامة ✓ — يقرأ سببكِ لكل نقطة، ويستبعد الاختيارات غير الصحيحة من رفع الدرجة حتى تبقى الصورة صادقة.
+              لا يكتفي بوضع علامة ✓ — يقرأ سببك لكل نقطة، ويستبعد الاختيارات غير المدعومة بدليل حقيقي من رفع الدرجة حتى تبقى الصورة صادقة.
             </p>
           </article>
 
@@ -192,22 +249,32 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             </span>
             <h3>القصة المتوقعة وما يجب تجنّبه</h3>
             <p>
-              يكتب لكِ السيناريو المتوقع بناءً على اختياراتكِ، ويحدّد الخطوات التالية الصح والقرارات الخطرة في مرحلتكِ.
+              يكتب لك السيناريو المتوقع بناءً على اختياراتك، ويحدّد الخطوات التالية الصح والقرارات الخطرة في مرحلتك الحالية.
             </p>
           </article>
         </div>
       </section>
 
-      {/* 3. Two Live Interactive Examples: Good vs Bad */}
+      {/* 3. Free Interactive Mini-Check (try before paying) */}
+      <MiniBalanceCheck
+        isSubscribed={isSubscribed}
+        onJoinClick={() => {
+          trackEvent('click_join_cta', { source: 'mini_check' });
+          onJoinClick();
+        }}
+        onGoToProjects={onGoToProjects}
+      />
+
+      {/* 4. Two Live Examples: Good vs Bad */}
       <section
         id="live-examples"
         className="landing-section"
         aria-labelledby="examples-heading"
       >
         <div className="landing-section-head">
-          <h2 id="examples-heading">أمثلة</h2>
+          <h2 id="examples-heading">أمثلة توضيحية من داخل «<span className="brand-wordmark">ميزان</span>»</h2>
           <p>
-            يكشف «<span className="brand-wordmark">ميزان</span>» التوازن المالي والاستراتيجي في المثال الأول، ومواطن الخلل في المثال الثاني.
+            نموذجان افتراضيان يوضّحان كيف يكشف «<span className="brand-wordmark">ميزان</span>» التوازن المالي والاستراتيجي في المشروع الأول، ومواطن الخلل في المشروع الثاني.
           </p>
         </div>
 
@@ -270,7 +337,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         </div>
       </section>
 
-      {/* 4. Pricing Plans */}
+      {/* 5. Pricing Plans */}
       <section
         id="pricing"
         className="landing-section"
@@ -278,7 +345,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
       >
         <div className="landing-section-head">
           <h2 id="pricing-heading">باقات الاشتراك</h2>
-          <p>اختاري الباقة الشهرية لمشروع واحد، أو وفّري 32% مع الباقة السنوية لعدد غير محدود من المشاريع.</p>
+          <p>اختر الباقة الشهرية لمشروع واحد، أو وفّر 32% مع الباقة السنوية لعدد غير محدود من المشاريع.</p>
         </div>
 
         <div className="pricing-two-grid">
@@ -290,12 +357,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               <strong className="plan-price">35</strong>
               <span className="plan-currency">ريال / شهر</span>
             </div>
-            <p className="plan-vat-note">شامل ضريبة القيمة المضافة · لمدة شهر واحد</p>
+            <p className="plan-vat-note">شامل ضريبة القيمة المضافة · لمدة شهر واحد (بدون تجديد تلقائي)</p>
 
             <ul className="plan-features">
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span><strong>مشروع واحد فقط</strong> داخل حسابكِ</span>
+                <span><strong>مشروع واحد فقط</strong> داخل حسابك</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
@@ -317,8 +384,8 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               onClick={() => handlePlanCta('monthly_trial')}
             >
               {isSubscribed && user?.plan === 'monthly_trial'
-                ? 'باقتكِ الحالية'
-                : 'اشتركي بالباقة الشهرية — 35 ريال'}
+                ? 'باقتك الحالية'
+                : 'اشترك بالباقة الشهرية — 35 ريال'}
             </button>
           </article>
 
@@ -326,7 +393,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
           <article className="plan-card featured">
             <div className="plan-top-badges">
               <span className="plan-tag featured">الأكثر توفيراً</span>
-              <span className="plan-save-pill">وفّري 135 ريال (32%)</span>
+              <span className="plan-save-pill">وفّر 135 ريال (32%)</span>
             </div>
             <h3 className="plan-name">الباقة السنوية الكاملة</h3>
             <div className="plan-price-row">
@@ -361,7 +428,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               onClick={() => handlePlanCta('annual')}
             >
               {isSubscribed && user?.plan === 'annual'
-                ? 'باقتكِ الحالية — الانتقال لمشاريعي'
+                ? 'باقتك الحالية — الانتقال لمشاريعي'
                 : 'انضم للباقة السنوية بـ 285 ريال'}
               <ArrowLeft size={16} aria-hidden="true" />
             </button>
@@ -369,7 +436,48 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         </div>
       </section>
 
-      {/* 5. Contact Section */}
+      {/* 6. Honest FAQ (Objection Handling & Transparency) */}
+      <section
+        id="faq"
+        className="landing-section"
+        aria-labelledby="faq-heading"
+      >
+        <div className="landing-section-head">
+          <h2 id="faq-heading">الأسئلة الشائعة</h2>
+          <p>إجابات مباشرة وواضحة حول طريقة عمل «<span className="brand-wordmark">ميزان</span>» والخصوصية والاشتراك.</p>
+        </div>
+
+        <div className="faq-list">
+          {FAQ_ITEMS.map((item) => {
+            const isOpen = openFaqId === item.id;
+            return (
+              <div key={item.id} className={`faq-item ${isOpen ? 'open' : ''}`}>
+                <button
+                  type="button"
+                  className="faq-trigger"
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-panel-${item.id}`}
+                  onClick={() => {
+                    const next = isOpen ? null : item.id;
+                    setOpenFaqId(next);
+                    if (next) trackEvent('faq_toggle', { faq_id: item.id });
+                  }}
+                >
+                  <span>{item.q}</span>
+                  <ChevronDown size={18} className="faq-chevron" aria-hidden="true" />
+                </button>
+                {isOpen && (
+                  <div id={`faq-panel-${item.id}`} className="faq-answer">
+                    <p>{item.a}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 7. Contact Section */}
       <section
         id="contact"
         className="landing-section"
@@ -378,7 +486,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         <div className="landing-section-head">
           <h2 id="contact-heading">التواصل معنا</h2>
           <p>
-            عندكِ استفسار عن «<span className="brand-wordmark">ميزان</span>» أو الباقات أو اقتراح لتطوير الأداة؟ ارسلي لنا وسنرد عليكِ قريباً.
+            عندك استفسار عن «<span className="brand-wordmark">ميزان</span>» أو الباقات أو اقتراح لتطوير الأداة؟ أرسل لنا وسنرد عليك قريباً.
           </p>
         </div>
 
@@ -388,9 +496,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               <span className="soft-icon emerald" aria-hidden="true">
                 <CheckCircle2 size={20} />
               </span>
-              <h3>تم استلام رسالتكِ بنجاح!</h3>
+              <h3>تم استلام رسالتك بنجاح!</h3>
               <p>
-                شكراً لتواصلكِ مع فريق «<span className="brand-wordmark">ميزان</span>»، سنعود لكِ على بريدكِ الإلكتروني في أقرب وقت.
+                شكراً لتواصلك مع فريق «<span className="brand-wordmark">ميزان</span>»، سنعود لك على بريدك الإلكتروني في أقرب وقت.
               </p>
               <button
                 type="button"
@@ -411,7 +519,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                     className="input-clean"
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
-                    placeholder="اكتبي اسمكِ"
+                    placeholder="اكتب اسمك"
                     required
                   />
                 </div>
@@ -432,14 +540,14 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </div>
 
               <div className="form-field">
-                <label htmlFor="contact-message">رسالتكِ</label>
+                <label htmlFor="contact-message">رسالتك</label>
                 <textarea
                   id="contact-message"
                   className="textarea-clean"
                   rows={4}
                   value={contactMsg}
                   onChange={(e) => setContactMsg(e.target.value)}
-                  placeholder="اكتبي استفساركِ أو ملاحظتكِ هنا..."
+                  placeholder="اكتب استفسارك أو ملاحظتك هنا..."
                   required
                 />
               </div>
@@ -454,7 +562,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               <div className="contact-form-footer">
                 <span className="contact-note">
                   <Mail size={14} aria-hidden="true" />
-                  بيانات تواصلكِ تُستخدم فقط للرد على استفساركِ.
+                  بيانات تواصلك تُستخدم فقط للرد على استفسارك.
                 </span>
                 <button
                   type="submit"

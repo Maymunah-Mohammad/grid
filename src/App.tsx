@@ -39,11 +39,12 @@ import {
   type AuthUser,
 } from './services/cloudApi';
 import { runGeminiReview } from './services/geminiReview';
+import { initAnalytics, trackEvent } from './services/analytics';
 import type { GridItemId, Project, ToolFeedback } from './types/project';
 
 const STORAGE_KEY = 'the_grid_projects_v4';
 const PILATES_SEED_FLAG = 'the_grid_seeded_pilates_v1';
-const CLOUD_URL = 'https://grid-production-8bce75cc.up.railway.app';
+const DEFAULT_CLOUD_URL = 'https://grid-production-8bce75cc.up.railway.app';
 const FOUNDER_LINKEDIN_URL =
   'https://www.linkedin.com/in/maymunah-aldeghaither-1a6700201/';
 
@@ -231,9 +232,10 @@ export const App: React.FC = () => {
   const [aiQuota, setAiQuota] = useState<AiQuotaInfo | null>(null);
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [aiReady, setAiReady] = useState(false);
+  const [publicSiteUrl, setPublicSiteUrl] = useState(DEFAULT_CLOUD_URL);
 
   const [preferredPlan, setPreferredPlan] = useState<'monthly_trial' | 'annual'>('annual');
-  const [activeHomeSection, setActiveHomeSection] = useState<'top' | 'live-examples' | 'pricing' | 'contact'>('top');
+  const [activeHomeSection, setActiveHomeSection] = useState<'top' | 'try-mini' | 'live-examples' | 'pricing' | 'faq' | 'contact'>('top');
   const [aiLoadingId, setAiLoadingId] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [pendingHashImport, setPendingHashImport] = useState<Project[] | null>(() =>
@@ -288,7 +290,7 @@ export const App: React.FC = () => {
             await importCloudProjects(toPush);
             window.history.replaceState(null, '', window.location.pathname + window.location.search);
             setPendingHashImport(null);
-            showToast({ message: `تم نقل ${toPush.length} مشروع إلى حسابكِ السحابي بنجاح.` });
+            showToast({ message: `تم نقل ${toPush.length} مشروع إلى حسابك السحابي بنجاح.` });
           }
 
           const data = await fetchCloudProjects();
@@ -321,6 +323,11 @@ export const App: React.FC = () => {
       setAiQuota(status.aiQuota ?? null);
       setCloudEnabled(status.cloudEnabled);
       setAiReady(status.aiReady);
+      if (status.marketingConfig?.publicSiteUrl) {
+        setPublicSiteUrl(status.marketingConfig.publicSiteUrl);
+      }
+      initAnalytics(status.marketingConfig);
+      trackEvent('page_view');
 
       // Handle Moyasar payment callback redirect (?payment_callback=moyasar&plan=...&id=...&status=...)
       const params = new URLSearchParams(window.location.search);
@@ -346,6 +353,12 @@ export const App: React.FC = () => {
             setCheckoutError(null);
             await loadUserWorkspace(result.user, status.cloudEnabled, pendingHashImport);
             if (active) {
+              trackEvent('purchase', {
+                plan: result.user.plan,
+                value: result.user.plan === 'annual' ? 285 : 35,
+                currency: 'SAR',
+                mode: result.mode,
+              });
               setView({ type: 'projects' });
               showToast({
                 message:
@@ -359,7 +372,7 @@ export const App: React.FC = () => {
           } catch (err: unknown) {
             if (!active) return;
             setCheckoutError(
-              err instanceof Error ? err.message : 'تعذر تأكيد الدفع عبر ميسّر. حاولي مرة أخرى.'
+              err instanceof Error ? err.message : 'تعذر تأكيد الدفع عبر ميسّر. حاول مرة أخرى.'
             );
             setView({ type: 'plans', preferredPlan: cbPlan });
             setBooting(false);
@@ -369,7 +382,7 @@ export const App: React.FC = () => {
           setCheckoutError(
             cbMessage
               ? `لم تكتمل عملية الدفع عبر ميسّر (${cbMessage}).`
-              : 'لم تكتمل عملية الدفع عبر ميسّر. يمكنكِ المحاولة مرة أخرى.'
+              : 'لم تكتمل عملية الدفع عبر ميسّر. يمكنك المحاولة مرة أخرى.'
           );
           setView({ type: 'plans', preferredPlan: cbPlan });
           setBooting(false);
@@ -408,36 +421,50 @@ export const App: React.FC = () => {
     const nextPlan = plan ?? preferredPlan;
     setPreferredPlan(nextPlan);
     if (user) {
+      trackEvent('view_checkout', { plan: nextPlan, value: nextPlan === 'annual' ? 285 : 35, currency: 'SAR' });
       setView({ type: 'plans', preferredPlan: nextPlan });
     } else {
+      trackEvent('view_auth', { mode: 'register', plan: nextPlan });
       setView({ type: 'auth', mode: 'register' });
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleAuthSuccess = async (loggedInUser: AuthUser) => {
+  const handleAuthSuccess = async (loggedInUser: AuthUser, isNewAccount = false) => {
     setUser(loggedInUser);
+    trackEvent(isNewAccount ? 'sign_up' : 'login', { provider: loggedInUser.provider || 'email' });
     if (loggedInUser.isSubscribed) {
       await loadUserWorkspace(loggedInUser, cloudEnabled, pendingHashImport);
       setView({ type: 'projects' });
-      showToast({ message: `أهلاً بعودتكِ ${loggedInUser.name}!` });
+      showToast({ message: `أهلاً بعودتك ${loggedInUser.name}!` });
     } else {
+      trackEvent('view_checkout', {
+        plan: preferredPlan,
+        value: preferredPlan === 'annual' ? 285 : 35,
+        currency: 'SAR',
+      });
       setView({ type: 'plans', preferredPlan });
-      showToast({ message: `تم تسجيل الحساب بنجاح — اختاري باقتكِ للمتابعة.` });
+      showToast({ message: 'تم تسجيل الحساب بنجاح — اختر باقتك للمتابعة.' });
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handlePlanActivated = async (updatedUser: AuthUser) => {
     setUser(updatedUser);
+    trackEvent('purchase', {
+      plan: updatedUser.plan,
+      value: updatedUser.plan === 'annual' ? 285 : 35,
+      currency: 'SAR',
+      mode: 'fallback',
+    });
     await loadUserWorkspace(updatedUser, cloudEnabled, pendingHashImport);
     setView({ type: 'projects' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast({
       message:
         updatedUser.plan === 'annual'
-          ? 'تم تفعيل الباقة السنوية الكاملة بنجاح — يمكنكِ إضافة عدد غير محدود من المشاريع!'
-          : 'تم تفعيل الباقة الشهرية (35 ريال · مشروع واحد) بنجاح — ابدئي بمشروعكِ الآن!',
+          ? 'تم تفعيل الباقة السنوية الكاملة بنجاح — يمكنك إضافة عدد غير محدود من المشاريع!'
+          : 'تم تفعيل الباقة الشهرية (35 ريال · مشروع واحد) بنجاح — ابدأ بمشروعك الآن!',
     });
   };
 
@@ -452,7 +479,7 @@ export const App: React.FC = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast({
         message:
-          'الباقة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط — يمكنكِ الترقية للباقة السنوية (285 ريال) لعدد غير محدود من المشاريع.',
+          'الباقة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط — يمكنك الترقية للباقة السنوية (285 ريال) لعدد غير محدود من المشاريع.',
         tone: 'error',
       });
       return;
@@ -465,11 +492,11 @@ export const App: React.FC = () => {
     const realProjects = projects.filter((p) => !p.id.startsWith('sample_'));
     const toSend = realProjects.length > 0 ? realProjects : projects;
     const encoded = encodeProjectsForHash(toSend);
-    window.open(`${CLOUD_URL}/#import=${encoded}`, '_blank', 'noopener,noreferrer');
+    window.open(`${publicSiteUrl}/#import=${encoded}`, '_blank', 'noopener,noreferrer');
   };
 
   const navigateToHomeSection = (
-    section: 'top' | 'live-examples' | 'pricing' | 'contact'
+    section: 'top' | 'try-mini' | 'live-examples' | 'pricing' | 'faq' | 'contact'
   ) => {
     setActiveHomeSection(section);
     setView({ type: 'home' });
@@ -521,7 +548,7 @@ export const App: React.FC = () => {
       setView({ type: 'plans', preferredPlan: 'annual' });
       showToast({
         message:
-          'الباقة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط — يمكنكِ الترقية للباقة السنوية (285 ريال) لمشاريع غير محدودة.',
+          'الباقة الشهرية (35 ريال) تتيح مشروعاً واحداً فقط — يمكنك الترقية للباقة السنوية (285 ريال) لمشاريع غير محدودة.',
         tone: 'error',
       });
       return;
@@ -626,7 +653,7 @@ export const App: React.FC = () => {
     if (cloudEnabled) {
       void saveCloudProject(updatedProject).catch(() => {});
     }
-    showToast({ message: 'شكراً لتقييمكِ! تم حفظ ملاحظتكِ بنجاح.' });
+    showToast({ message: 'شكراً لتقييمك! تم حفظ ملاحظتك بنجاح.' });
   };
 
   const confirmDeleteProject = () => {
@@ -744,6 +771,14 @@ export const App: React.FC = () => {
 
                 <button
                   type="button"
+                  className={`nav-tab ${view.type === 'home' && activeHomeSection === 'try-mini' ? 'active' : ''}`}
+                  onClick={() => navigateToHomeSection('try-mini')}
+                >
+                  <span>جرّب الفحص</span>
+                </button>
+
+                <button
+                  type="button"
                   className={`nav-tab ${view.type === 'home' && activeHomeSection === 'live-examples' ? 'active' : ''}`}
                   onClick={() => navigateToHomeSection('live-examples')}
                 >
@@ -756,6 +791,14 @@ export const App: React.FC = () => {
                   onClick={() => navigateToHomeSection('pricing')}
                 >
                   <span>الباقات</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`nav-tab ${view.type === 'home' && activeHomeSection === 'faq' ? 'active' : ''}`}
+                  onClick={() => navigateToHomeSection('faq')}
+                >
+                  <span>الأسئلة الشائعة</span>
                 </button>
 
                 <button
@@ -844,7 +887,7 @@ export const App: React.FC = () => {
                           setPreferredPlan('annual');
                           setView({ type: 'plans', preferredPlan: 'annual' });
                         }}
-                        title="الباقة الشهرية (مشروع واحد) — اضغطي للترقية للباقة السنوية"
+                        title="الباقة الشهرية (مشروع واحد) — اضغط للترقية للباقة السنوية"
                       >
                         الباقة الشهرية · ترقية
                       </button>
@@ -854,8 +897,8 @@ export const App: React.FC = () => {
                       type="button"
                       className="btn-icon-subtle nav-help-btn"
                       onClick={() => setHelpOpen(true)}
-                      title="كيف تستخدمين التطبيق؟"
-                      aria-label="مساعدة — كيف تستخدمين ميزان"
+                      title="كيف تستخدم التطبيق؟"
+                      aria-label="مساعدة — كيف تستخدم ميزان"
                     >
                       <HelpCircle size={17} aria-hidden="true" />
                     </button>
@@ -936,6 +979,16 @@ export const App: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  className={`mobile-nav-item ${view.type === 'home' && activeHomeSection === 'try-mini' ? 'active' : ''}`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigateToHomeSection('try-mini');
+                  }}
+                >
+                  جرّب الفحص السريع
+                </button>
+                <button
+                  type="button"
                   className={`mobile-nav-item ${view.type === 'home' && activeHomeSection === 'live-examples' ? 'active' : ''}`}
                   onClick={() => {
                     setMobileMenuOpen(false);
@@ -953,6 +1006,16 @@ export const App: React.FC = () => {
                   }}
                 >
                   الباقات
+                </button>
+                <button
+                  type="button"
+                  className={`mobile-nav-item ${view.type === 'home' && activeHomeSection === 'faq' ? 'active' : ''}`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigateToHomeSection('faq');
+                  }}
+                >
+                  الأسئلة الشائعة
                 </button>
                 <button
                   type="button"
@@ -1025,7 +1088,7 @@ export const App: React.FC = () => {
                       }}
                     >
                       <HelpCircle size={16} aria-hidden="true" />
-                      <span>كيف تستخدمين ميزان؟</span>
+                      <span>كيف تستخدم ميزان؟</span>
                     </button>
                   </>
                 ) : (
@@ -1074,7 +1137,7 @@ export const App: React.FC = () => {
           <LoginScreen
             googleClientId={googleClientId}
             initialMode={view.mode}
-            onSuccess={(u) => void handleAuthSuccess(u)}
+            onSuccess={(u, isNew) => void handleAuthSuccess(u, isNew)}
             onBackHome={() => setView({ type: 'home' })}
           />
         )}
@@ -1245,7 +1308,7 @@ export const App: React.FC = () => {
       {projectToDelete && (
         <ConfirmDialog
           title={`حذف مشروع «${projectToDelete.name}»؟`}
-          message="سيتم إزالة هذا المشروع من قائمتكِ (ويمكنكِ التراجع مباشرةً من شريط الإشعار بعد الحذف)."
+          message="سيتم إزالة هذا المشروع من قائمتك (ويمكنك التراجع مباشرةً من شريط الإشعار بعد الحذف)."
           confirmLabel="نعم، احذف المشروع"
           onConfirm={confirmDeleteProject}
           onCancel={() => setProjectToDelete(null)}

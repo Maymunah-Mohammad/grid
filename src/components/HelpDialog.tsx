@@ -33,7 +33,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose, onContact }) =>
               <HelpCircle size={18} />
             </span>
             <h2 id="help-dialog-title" className="modal-heading">
-              كيف تستخدمين <span className="brand-wordmark">ميزان</span>؟
+              كيف تستخدم <span className="brand-wordmark">ميزان</span>؟
             </h2>
           </div>
           <button
@@ -49,13 +49,13 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose, onContact }) =>
 
         <ol className="help-steps-list">
           <li>
-            <strong>أنشئي مشروعاً جديداً :</strong> اكتبي اسم المشروع وفكرته ومرحلته الحالية.
+            <strong>أنشئ مشروعاً جديداً :</strong> اكتب اسم المشروع وفكرته ومرحلته الحالية.
           </li>
           <li>
-            <strong>حدّدي النقاط الـ 30 بصدق :</strong> ضعي ✓ فقط على النقاط المتحققة فعلياً، واكتبي سطراً واحداً عن الدليل أو السبب.
+            <strong>حدّد النقاط الـ 30 بصدق :</strong> ضع ✓ فقط على النقاط المتحققة فعلياً، واكتب سطراً واحداً عن الدليل أو السبب.
           </li>
           <li>
-            <strong>اقرئي النجمة والميزان والقصة :</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويرسم توازن مشروعكِ عبر محاور <span className="brand-wordmark">ميزان</span> العشرة، ويوضح ما يجب تجنّبه الآن.
+            <strong>اقرأ النجمة والميزان والقصة :</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويرسم توازن مشروعك عبر محاور <span className="brand-wordmark">ميزان</span> العشرة، ويوضح ما يجب تجنّبه الآن.
           </li>
         </ol>
 

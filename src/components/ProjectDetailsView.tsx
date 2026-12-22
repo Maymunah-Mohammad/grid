@@ -76,7 +76,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
       });
       setFbEditing(false);
     } catch (err: unknown) {
-      setFbError(err instanceof Error ? err.message : 'تعذر حفظ تقييمكِ حالياً.');
+      setFbError(err instanceof Error ? err.message : 'تعذر حفظ تقييمك حالياً.');
     } finally {
       setFbSubmitting(false);
     }
@@ -153,7 +153,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
         <div className="ai-status-banner loading" role="status" aria-live="polite">
           <Loader2 size={16} className="spin" aria-hidden="true" />
           <span>
-            يقرأ Gemini تبريركِ لكل Check ويقيّم صحته ويكتب قصة مخصّصة لمشروع «{project.name}»...
+            يقرأ Gemini تبريرك لكل Check ويقيّم صحته ويكتب قصة مخصّصة لمشروع «{project.name}»...
           </span>
         </div>
       )}
@@ -222,11 +222,11 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
         <section className="clean-card review-card">
           <div className="review-head">
             <div>
-              <h3 className="card-heading">مراجعة صحة الـ Checks وتبريراتكِ</h3>
+              <h3 className="card-heading">مراجعة صحة الـ Checks وتبريراتك</h3>
               <p className="card-sub">
                 {aiReview
                   ? `راجَع الذكاء الاصطناعي اختياراتك: ${validCount} صحيح${invalidCount > 0 ? ` · ${invalidCount} غير صحيح` : ''}.`
-                  : 'أضفتِ تبريرات لاختياراتك — اضغطي على «مراجعة الـ Checks بـ Gemini AI» بالأعلى للتأكد من صحتها.'}
+                  : 'أضفت تبريرات لاختياراتك — اضغط على «مراجعة الـ Checks بـ Gemini AI» بالأعلى للتأكد من صحتها.'}
               </p>
             </div>
           </div>
@@ -270,7 +270,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
 
                   {reason && (
                     <p className="review-user-quote">
-                      <span>تبريركِ:</span> «{reason}»
+                      <span>تبريرك:</span> «{reason}»
                     </p>
                   )}
 
@@ -320,11 +320,11 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
         <section className="clean-card next-card">
           <h3 className="card-heading">الخطوات التالية الصح (Checks سريعة)</h3>
           <p className="card-sub">
-            ضعي ✓ على أي خطوة أنجزتِها الآن لتتحدث النجمة والميزان تلقائياً.
+            ضع ✓ على أي خطوة أنجزتها الآن لتتحدث النجمة والميزان تلقائياً.
           </p>
 
           {analysis.nextSteps.length === 0 ? (
-            <p className="all-done-note">كل النقاط الأساسية لمرحلتكِ مكتملة حالياً!</p>
+            <p className="all-done-note">كل النقاط الأساسية لمرحلتك مكتملة حالياً!</p>
           ) : (
             <div className="details-next-list">
               {analysis.nextSteps.map((step) => (
@@ -363,7 +363,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                   ) : (
                     <ThumbsDown size={13} aria-hidden="true" />
                   )}
-                  <span>شكراً لكِ، تم حفظ رأيكِ بلطف.</span>
+                  <span>شكراً لك، تم حفظ رأيك بلطف.</span>
                 </span>
                 <button
                   type="button"
@@ -380,7 +380,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
           ) : (
             <form className="feedback-quiet-form" onSubmit={handleFeedbackSubmit}>
               <div className="feedback-quiet-row">
-                <span className="feedback-quiet-prompt">هل كان التقييم مفيداً لكِ؟</span>
+                <span className="feedback-quiet-prompt">هل كان التقييم مفيداً لك؟</span>
                 <div
                   className="feedback-quiet-btns"
                   role="radiogroup"
@@ -418,7 +418,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                     rows={2}
                     value={fbComment}
                     onChange={(e) => setFbComment(e.target.value)}
-                    placeholder="إن أحببتِ، شاركينا ملاحظة سريعة (اختياري)..."
+                    placeholder="إن أحببت، شاركنا ملاحظة سريعة (اختياري)..."
                   />
                   {fbError && (
                     <div className="feedback-quiet-error" role="alert">

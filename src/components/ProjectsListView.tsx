@@ -66,7 +66,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
       <div className="empty-state-card">
         <h1 className="page-title">لا توجد مشاريع بعد</h1>
         <p>
-          ابدئي بإنشاء أول مشروع وحدّدي نقاط <span className="brand-wordmark">ميزان</span> الـ 30 لترَي المخطط النجمي والميزان والقصة المتوقعة.
+          ابدأ بإنشاء أول مشروع وحدّد نقاط <span className="brand-wordmark">ميزان</span> الـ 30 لترى المخطط النجمي والميزان والقصة المتوقعة.
         </p>
         <div className="empty-actions">
           <button type="button" className="btn-primary" onClick={onCreateNew}>
@@ -170,7 +170,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
               <div className="proj-zone-steps">
                 <div className="quick-steps-title">الخطوات التالية الصح</div>
                 {analysis.nextSteps.length === 0 ? (
-                  <p className="all-done-note">كل النقاط الأساسية لمرحلتكِ مكتملة!</p>
+                  <p className="all-done-note">كل النقاط الأساسية لمرحلتك مكتملة!</p>
                 ) : (
                   <div className="quick-steps-list">
                     {analysis.nextSteps.slice(0, 3).map((step) => (

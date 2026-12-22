@@ -10,3 +10,4 @@ server/.local-feedback.json
 server/.local-contacts.json
 server/.local-payments.json
 server/.local-ai-usage.json
+server/.local-marketing-events.json

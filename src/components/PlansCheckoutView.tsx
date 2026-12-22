@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { activateSubscriptionPlan, type AuthUser } from '../services/cloudApi';
+import { trackEvent } from '../services/analytics';
 import type { LegalTab } from './LegalDialog';
 
 declare global {
@@ -41,7 +42,7 @@ const PLAN_DETAILS = {
     projectsLimitLabel: 'مشروع واحد فقط',
     badge: 'لمشروع واحد',
     features: [
-      'مشروع واحد فقط داخل حسابكِ',
+      'مشروع واحد فقط داخل حسابك',
       'الوصول الكامل للـ 30 سؤالاً',
       'المخطط النجمي + ميزان التوازن + القصة المتوقعة',
       'حتى 50 تحليل ذكاء اصطناعي شهرياً لمراجعة المبرّرات',
@@ -54,7 +55,7 @@ const PLAN_DETAILS = {
     oldPrice: 420,
     durationLabel: 'لمدة سنة كاملة (365 يوماً)',
     projectsLimitLabel: 'عدد غير محدود من المشاريع',
-    badge: 'الأكثر توفيراً — وفّري 135 ريال',
+    badge: 'الأكثر توفيراً — وفّر 135 ريال',
     features: [
       'عدد غير محدود من المشاريع والسيناريوهات',
       'كامل الـ 30 سؤالاً والمخطط النجمي وميزان التوازن',
@@ -128,7 +129,7 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
         setMoyasarReady(true);
       } catch (err) {
         console.error('[moyasar] init error:', err);
-        setError('تعذر تحميل نموذج الدفع من ميسّر. حاولي تحديث الصفحة.');
+        setError('تعذر تحميل نموذج الدفع من ميسّر. حاول تحديث الصفحة.');
       }
     };
 
@@ -163,14 +164,14 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
           <span className="chk-sep" aria-hidden="true">←</span>
           <span className="chk-step active">٢. اختيار الباقة والدفع</span>
           <span className="chk-sep" aria-hidden="true">←</span>
-          <span className="chk-step">٣. فتح مشاريعكِ</span>
+          <span className="chk-step">٣. فتح مشاريعك</span>
         </div>
 
         <h1 id="checkout-page-title" className="page-title">
-          أهلاً {user.name} — اختاري باقتكِ للبدء في «<span className="brand-wordmark">ميزان</span>»
+          أهلاً {user.name} — اختر باقتك للبدء في «<span className="brand-wordmark">ميزان</span>»
         </h1>
         <p className="page-sub">
-          بمجرد إتمام الدفع تنفتح لكِ فوراً لوحة المشاريع وإضافة مشروع جديد وحفظ سحابي دائم لحسابكِ ({user.email}).
+          بمجرد إتمام الدفع تنفتح لك فوراً لوحة المشاريع وإضافة مشروع جديد وحفظ سحابي دائم لحسابك ({user.email}).
         </p>
       </div>
 
@@ -187,7 +188,10 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
                 role="radio"
                 aria-checked={isSelected}
                 className={`checkout-plan-option ${isSelected ? 'selected' : ''} ${planKey === 'annual' ? 'annual' : ''}`}
-                onClick={() => setSelectedPlan(planKey)}
+                onClick={() => {
+                  setSelectedPlan(planKey);
+                  trackEvent('select_plan', { plan: planKey, value: p.priceTotal, currency: 'SAR' });
+                }}
               >
                 <div className="cpo-top">
                   <span className={`cpo-radio-dot ${isSelected ? 'selected' : ''}`} aria-hidden="true">
@@ -291,7 +295,7 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
                       <code dir="ltr">4111 1111 1111 1111</code>
                     </p>
                     <p>
-                      استخدمي أي تاريخ انتهاء مستقبلي (مثلاً <code dir="ltr">12/28</code>) وأي 3 أرقام للأمان (<code dir="ltr">123</code>).
+                      استخدم أي تاريخ انتهاء مستقبلي (مثلاً <code dir="ltr">12/28</code>) وأي 3 أرقام للأمان (<code dir="ltr">123</code>).
                     </p>
                   </div>
                 </details>
@@ -308,7 +312,7 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
 
               {onOpenLegal && (
                 <p className="checkout-legal-consent">
-                  بإتمام الدفع، فإنكِ توافقين على{' '}
+                  بإتمام الدفع، فإنك توافق على{' '}
                   <button
                     type="button"
                     className="checkout-legal-btn"

@@ -160,7 +160,7 @@ export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) =
         <div className="star-legend">
           <span>
             <i className="swatch solid" style={{ backgroundColor: tone.stroke }} aria-hidden="true" />
-            وضعكِ الحالي
+            وضعك الحالي
           </span>
           <span>
             <i className="swatch dashed" aria-hidden="true" />

@@ -293,7 +293,7 @@ export const GRID_ITEMS: Record<GridItemId, GridItemDef> = {
     boxId: 'customer_base',
     titleAr: 'الوعي بالعلامة',
     bookTerm: 'Brand Awareness',
-    briefAr: 'وصول رسالتكِ للشريحة المستهدفة بانتظام',
+    briefAr: 'وصول رسالتك للشريحة المستهدفة بانتظام',
   },
   acquisition: {
     id: 'acquisition',
@@ -335,7 +335,7 @@ export const GRID_ITEMS: Record<GridItemId, GridItemDef> = {
     boxId: 'imitability',
     titleAr: 'صعوبة النسخ والتقليد',
     bookTerm: 'Barriers to Imitation',
-    briefAr: 'منظومة مترابطة تُبقي المقلّدين خلفكِ بخطوات',
+    briefAr: 'منظومة مترابطة تُبقي المقلّدين خلفك بخطوات',
   },
 
   // 9. السيولة والمرونة
