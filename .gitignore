@@ -9,3 +9,4 @@ server/.local-users.json
 server/.local-feedback.json
 server/.local-contacts.json
 server/.local-payments.json
+server/.local-ai-usage.json

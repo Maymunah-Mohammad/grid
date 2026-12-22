@@ -13,6 +13,14 @@ export interface AuthUser {
   maxProjects: number | null;
 }
 
+export interface AiQuotaInfo {
+  used: number;
+  limit: number | null;
+  remaining: number | null;
+  periodLabel: string;
+  unlimited: boolean;
+}
+
 export interface SessionStatus {
   authEnabled: boolean;
   googleClientId: string;
@@ -22,6 +30,7 @@ export interface SessionStatus {
   moyasarTestMode: boolean;
   moyasarServerVerifyReady: boolean;
   user: AuthUser | null;
+  aiQuota: AiQuotaInfo | null;
   cloudEnabled: boolean;
   aiReady: boolean;
 }
@@ -41,6 +50,7 @@ export async function fetchSessionStatus(): Promise<SessionStatus> {
       moyasarTestMode: false,
       moyasarServerVerifyReady: false,
       user: null,
+      aiQuota: null,
       cloudEnabled: false,
       aiReady: false,
     };

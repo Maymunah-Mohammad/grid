@@ -36,6 +36,12 @@ const PLAN_PRICES_HALALAS = {
   monthly_trial: 3500, // 35 SAR VAT-inclusive
   annual: 28500, // 285 SAR VAT-inclusive
 };
+const AI_QUOTA_LIMITS = {
+  monthly_trial: 50, // 50 AI analyses / month
+  annual: 300, // 300 AI analyses / year
+};
+const AI_COOLDOWN_MS = 20000; // 20s anti-double-click guard
+const aiLastCallAt = new Map();
 const OWNER_EMAILS = (process.env.ALLOWED_EMAILS || process.env.OWNER_EMAILS || '')
   .split(',')
   .map((e) => e.trim().toLowerCase())
@@ -52,6 +58,7 @@ const LOCAL_USERS_PATH = path.join(__dirname, '.local-users.json');
 const LOCAL_FEEDBACK_PATH = path.join(__dirname, '.local-feedback.json');
 const LOCAL_CONTACTS_PATH = path.join(__dirname, '.local-contacts.json');
 const LOCAL_PAYMENTS_PATH = path.join(__dirname, '.local-payments.json');
+const LOCAL_AI_USAGE_PATH = path.join(__dirname, '.local-ai-usage.json');
 
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 
@@ -248,6 +255,13 @@ async function initDatabase() {
         verified_by_server BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      CREATE TABLE IF NOT EXISTS grid_ai_usage (
+        user_email TEXT NOT NULL,
+        period_key TEXT NOT NULL,
+        used_count INTEGER NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (user_email, period_key)
+      );
     `);
 
     // One-time seed for the user's Pilates Studio project in cloud PostgreSQL
@@ -404,6 +418,7 @@ app.get('/api/ai-status', (_req, res) => {
 app.get('/api/auth/me', async (req, res) => {
   try {
     const user = await resolveSessionUser(req);
+    const aiQuota = user ? await getUserAiQuota(user) : null;
     res.json({
       authEnabled: true,
       googleClientId: GOOGLE_CLIENT_ID,
@@ -413,6 +428,7 @@ app.get('/api/auth/me', async (req, res) => {
       moyasarTestMode: MOYASAR_IS_TEST,
       moyasarServerVerifyReady: Boolean(MOYASAR_SECRET_KEY),
       user,
+      aiQuota,
       cloudEnabled: dbReady,
       aiReady: Boolean(GEMINI_API_KEY),
     });
@@ -826,6 +842,83 @@ app.delete('/api/projects/:id', requireSubscribed, async (req, res) => {
   }
 });
 
+// ==================== AI USAGE QUOTA TRACKING ====================
+function readLocalAiUsage() {
+  try {
+    if (fs.existsSync(LOCAL_AI_USAGE_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(LOCAL_AI_USAGE_PATH, 'utf-8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // ignore corrupt local file
+  }
+  return {};
+}
+
+function writeLocalAiUsage(map) {
+  try {
+    fs.writeFileSync(LOCAL_AI_USAGE_PATH, JSON.stringify(map, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('[ai-usage] Failed writing local usage:', err);
+  }
+}
+
+function getAiPeriodForPlan(plan) {
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+  if (plan === 'annual') {
+    return { periodKey: `year_${year}`, periodLabel: 'سنوياً', limit: AI_QUOTA_LIMITS.annual };
+  }
+  return { periodKey: `month_${year}-${month}`, periodLabel: 'شهرياً', limit: AI_QUOTA_LIMITS.monthly_trial };
+}
+
+async function getAiUsedCount(email, periodKey) {
+  if (dbReady && pool) {
+    const res = await pool.query(
+      'SELECT used_count FROM grid_ai_usage WHERE user_email = $1 AND period_key = $2',
+      [email, periodKey]
+    );
+    return Number(res.rows[0]?.used_count || 0);
+  }
+  const map = readLocalAiUsage();
+  return Number(map[`${email}::${periodKey}`] || 0);
+}
+
+async function incrementAiUsedCount(email, periodKey) {
+  if (dbReady && pool) {
+    const res = await pool.query(
+      `INSERT INTO grid_ai_usage (user_email, period_key, used_count, updated_at)
+       VALUES ($1, $2, 1, NOW())
+       ON CONFLICT (user_email, period_key)
+       DO UPDATE SET used_count = grid_ai_usage.used_count + 1, updated_at = NOW()
+       RETURNING used_count`,
+      [email, periodKey]
+    );
+    return Number(res.rows[0]?.used_count || 1);
+  }
+  const map = readLocalAiUsage();
+  const key = `${email}::${periodKey}`;
+  const next = Number(map[key] || 0) + 1;
+  map[key] = next;
+  writeLocalAiUsage(map);
+  return next;
+}
+
+async function getUserAiQuota(user) {
+  if (!user || !user.isSubscribed) return null;
+  const isOwner = OWNER_EMAILS.includes(user.email.toLowerCase());
+  const { periodKey, periodLabel, limit } = getAiPeriodForPlan(user.plan);
+  const used = await getAiUsedCount(user.email.toLowerCase(), periodKey);
+  return {
+    used,
+    limit: isOwner ? null : limit,
+    remaining: isOwner ? null : Math.max(0, limit - used),
+    periodLabel,
+    unlimited: isOwner,
+  };
+}
+
 // ==================== GEMINI AI HELPERS ====================
 // Fast, cost-efficient primary model with automatic fallback + per-attempt timeout
 const GEMINI_MODEL_CASCADE = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-4-carbon'];
@@ -908,8 +1001,41 @@ app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
     });
   }
 
+  const userEmail = req.user.email.toLowerCase();
+  const isOwner = OWNER_EMAILS.includes(userEmail);
+  const { periodKey, periodLabel, limit } = getAiPeriodForPlan(req.user.plan);
+
+  // 1. Check plan quota (50/month for Monthly, 300/year for Annual; owner unlimited)
+  if (!isOwner) {
+    const used = await getAiUsedCount(userEmail, periodKey);
+    if (used >= limit) {
+      const msg =
+        req.user.plan === 'monthly_trial'
+          ? `وصلتِ للحد الشهري للتحليلات (${limit} تحليل شهرياً). يمكنكِ الترقية للباقة السنوية للحصول على 300 تحليل سنوياً.`
+          : `وصلتِ للحد السنوي للتحليلات (${limit} تحليل سنوياً). يتجدد الرصيد تلقائياً مع بداية الفترة القادمة.`;
+      return res.status(429).json({
+        error: msg,
+        aiQuota: { used, limit, remaining: 0, periodLabel, unlimited: false },
+      });
+    }
+  }
+
+  // 2. Anti-double-click cooldown (20 seconds per user)
+  const lastAt = aiLastCallAt.get(userEmail) || 0;
+  const elapsed = Date.now() - lastAt;
+  if (!isOwner && elapsed < AI_COOLDOWN_MS) {
+    const waitSec = Math.ceil((AI_COOLDOWN_MS - elapsed) / 1000);
+    return res.status(429).json({
+      error: `انتظري ${waitSec} ثانية قبل إعادة تشغيل التحليل.`,
+    });
+  }
+  aiLastCallAt.set(userEmail, Date.now());
+
   try {
     const body = req.body;
+    const safeProjectName = String(body?.projectName || 'مشروع').trim().slice(0, 160);
+    const safeProjectIdea = String(body?.projectIdea || 'غير مذكورة').trim().slice(0, 4000);
+    const safeStageLabel = String(body?.stageLabel || '').trim().slice(0, 120);
     const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
     const systemInstruction = `أنت مستشار استراتيجية أعمال خبير بمنهجية «ميزان» لتقييم وتوازن المشاريع (10 محاور × 3 عناصر = 30 نقطة تغطي الجاذبية والطلب، الربحية والمالية، والاستدامة والتشغيل)، وتخاطب رائدة أعمال بلغة عربية واضحة، هادئة، صادقة، ومباشرة بدون حشو أو مجاملة.
@@ -924,27 +1050,32 @@ app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
 
 احرص على الإيجاز وعدم التشتّت: كل تعليق على Check يكون جملة واحدة أو جملتين بحد أقصى.`;
 
-    const checkedPoints = Array.isArray(body?.checkedPoints) ? body.checkedPoints : [];
-    const uncheckedPoints = Array.isArray(body?.uncheckedPoints) ? body.uncheckedPoints : [];
+    const checkedPoints = Array.isArray(body?.checkedPoints)
+      ? body.checkedPoints.slice(0, 30)
+      : [];
+    const uncheckedPoints = Array.isArray(body?.uncheckedPoints)
+      ? body.uncheckedPoints.slice(0, 30)
+      : [];
 
     const checkedListText =
       checkedPoints.length === 0
         ? 'لا توجد نقاط محددة بعد.'
         : checkedPoints
-            .map(
-              (p) =>
-                `- [${p.id}] ${p.titleAr} (${p.bookTerm} — مربع ${p.boxName}): ${p.briefAr}\n  تبرير المستخدمة: ${p.userReason?.trim() ? `"${p.userReason.trim()}"` : '(لم تكتب تبريراً)'}`
-            )
+            .map((p) => {
+              const safeReason =
+                typeof p?.userReason === 'string' ? p.userReason.trim().slice(0, 400) : '';
+              return `- [${p.id}] ${p.titleAr} (${p.bookTerm} — مربع ${p.boxName}): ${p.briefAr}\n  تبرير المستخدمة: ${safeReason ? `"${safeReason}"` : '(لم تكتب تبريراً)'}`;
+            })
             .join('\n');
 
     const uncheckedListText = uncheckedPoints
       .map((p) => `${p.titleAr} (${p.bookTerm})`)
       .join('، ');
 
-    const userPrompt = `اسم المشروع: ${body?.projectName || 'مشروع'}
+    const userPrompt = `اسم المشروع: ${safeProjectName}
 تفاصيل المشروع الكاملة التي كتبها صاحبه:
-${body?.projectIdea || 'غير مذكورة'}
-المرحلة الحالية: ${body?.stageLabel || ''}
+${safeProjectIdea}
+المرحلة الحالية: ${safeStageLabel}
 
 النقاط التي وضعت عليها المستخدمة Check مع تبريرها:
 ${checkedListText}
@@ -991,6 +1122,9 @@ ${uncheckedListText || 'لا يوجد'}
       system_instruction: systemInstruction,
       input: userPrompt,
       store: false,
+      generation_config: {
+        max_output_tokens: 3000,
+      },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -1003,8 +1137,20 @@ ${uncheckedListText || 'لا يوجد'}
       throw new Error('لم يرجع النموذج نتيجة نصية.');
     }
 
-    return res.json(JSON.parse(rawText));
+    const parsed = JSON.parse(rawText);
+    const nextUsed = await incrementAiUsedCount(userEmail, periodKey);
+    const aiQuota = {
+      used: nextUsed,
+      limit: isOwner ? null : limit,
+      remaining: isOwner ? null : Math.max(0, limit - nextUsed),
+      periodLabel,
+      unlimited: isOwner,
+    };
+
+    return res.json({ ...parsed, aiQuota });
   } catch (err) {
+    // Release cooldown on error so user can retry immediately
+    aiLastCallAt.delete(userEmail);
     console.error('[ai] Gemini error:', err);
     return res.status(500).json({
       error: err instanceof Error ? err.message : 'حدث خطأ أثناء الاتصال بـ Gemini API',

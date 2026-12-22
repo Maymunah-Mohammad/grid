@@ -34,6 +34,7 @@ import {
   logoutSession,
   saveCloudProject,
   submitToolFeedback,
+  type AiQuotaInfo,
   type AuthUser,
 } from './services/cloudApi';
 import { runGeminiReview } from './services/geminiReview';
@@ -226,6 +227,7 @@ export const App: React.FC = () => {
   const [moyasarServerVerifyReady, setMoyasarServerVerifyReady] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [aiQuota, setAiQuota] = useState<AiQuotaInfo | null>(null);
   const [cloudEnabled, setCloudEnabled] = useState(false);
   const [aiReady, setAiReady] = useState(false);
 
@@ -315,6 +317,7 @@ export const App: React.FC = () => {
       setMoyasarTestMode(Boolean(status.moyasarTestMode));
       setMoyasarServerVerifyReady(Boolean(status.moyasarServerVerifyReady));
       setUser(status.user);
+      setAiQuota(status.aiQuota ?? null);
       setCloudEnabled(status.cloudEnabled);
       setAiReady(status.aiReady);
 
@@ -480,6 +483,7 @@ export const App: React.FC = () => {
 
   const handleLogout = async () => {
     setUser(null);
+    setAiQuota(null);
     setProjects([]);
     setActiveHomeSection('top');
     setView({ type: 'home' });
@@ -492,7 +496,8 @@ export const App: React.FC = () => {
     setAiLoadingId(targetProject.id);
     setAiError(null);
     try {
-      const review = await runGeminiReview(targetProject);
+      const { review, aiQuota: nextQuota } = await runGeminiReview(targetProject);
+      if (nextQuota) setAiQuota(nextQuota);
       const updatedProject: Project = { ...targetProject, aiReview: review };
       setProjects((prev) =>
         prev.map((p) => (p.id === targetProject.id ? updatedProject : p))
@@ -1125,6 +1130,7 @@ export const App: React.FC = () => {
             aiReady={aiReady}
             aiLoading={aiLoadingId === activeDetailsProject.id}
             aiError={aiError}
+            aiQuota={aiQuota}
             onBackToProjects={() => setView({ type: 'projects' })}
             onEditChecklist={() => {
               setView({ type: 'new', editingId: activeDetailsProject.id });

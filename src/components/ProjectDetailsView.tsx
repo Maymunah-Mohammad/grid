@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { GRID_ITEMS, STAGE_LABELS } from '../data/grid27';
 import { analyzeProject } from '../engine/storyEngine';
+import type { AiQuotaInfo } from '../services/cloudApi';
 import type { GridItemId, Project, ToolFeedback } from '../types/project';
 import { BalanceGauge } from './BalanceGauge';
 import { StarPlot } from './StarPlot';
@@ -24,6 +25,7 @@ interface ProjectDetailsViewProps {
   aiReady: boolean;
   aiLoading: boolean;
   aiError: string | null;
+  aiQuota?: AiQuotaInfo | null;
   onBackToProjects: () => void;
   onEditChecklist: () => void;
   onToggleItem: (itemId: GridItemId) => void;
@@ -36,6 +38,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
   aiReady,
   aiLoading,
   aiError,
+  aiQuota = null,
   onBackToProjects,
   onEditChecklist,
   onToggleItem,
@@ -115,7 +118,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
             <button
               type="button"
               className="btn-ai"
-              disabled={aiLoading}
+              disabled={aiLoading || (aiQuota !== null && !aiQuota.unlimited && aiQuota.remaining === 0)}
               onClick={onRunAiReview}
             >
               {aiLoading ? (
@@ -137,6 +140,11 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
             <Edit3 size={15} aria-hidden="true" />
             تعديل الـ 30 نقطة
           </button>
+          {aiQuota && !aiQuota.unlimited && aiQuota.limit !== null && (
+            <span className="ai-quota-quiet" aria-live="polite">
+              المتبقي : {aiQuota.remaining} / {aiQuota.limit} تحليل {aiQuota.periodLabel}
+            </span>
+          )}
         </div>
       </div>
 

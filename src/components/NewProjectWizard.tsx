@@ -146,6 +146,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               id="new-proj-idea"
               className="textarea-clean textarea-detailed"
               rows={7}
+              maxLength={4000}
               value={idea}
               onChange={(e) => setIdea(e.target.value)}
               aria-describedby="proj-idea-hint proj-privacy-note"
@@ -267,6 +268,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
                               <input
                                 type="text"
                                 className="reason-input"
+                                maxLength={400}
                                 value={reasons[itemId] ?? ''}
                                 onChange={(e) => updateReason(itemId, e.target.value)}
                                 placeholder="وش الدليل أو السبب اللي يخليكِ تسوّين Check هنا؟"

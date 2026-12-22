@@ -307,7 +307,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>مراجعة مبرّرات الـ Checks بالذكاء الاصطناعي</span>
+                <span>حتى 50 تحليل ذكاء اصطناعي شهرياً لمراجعة المبرّرات</span>
               </li>
             </ul>
 
@@ -347,7 +347,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>مراجعة مبرّراتكِ وتوليد القصة والمخاطر بالذكاء الاصطناعي</span>
+                <span>حتى 300 تحليل ذكاء اصطناعي سنوياً لمراجعة المبرّرات والقصة</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
