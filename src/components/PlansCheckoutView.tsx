@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { activateSubscriptionPlan, type AuthUser } from '../services/cloudApi';
+import type { LegalTab } from './LegalDialog';
 
 declare global {
   interface Window {
@@ -27,6 +28,7 @@ interface PlansCheckoutViewProps {
   moyasarServerVerifyReady?: boolean;
   initialError?: string | null;
   onActivated: (updatedUser: AuthUser) => void;
+  onOpenLegal?: (tab: LegalTab) => void;
 }
 
 const PLAN_DETAILS = {
@@ -70,6 +72,7 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
   moyasarServerVerifyReady = false,
   initialError = null,
   onActivated,
+  onOpenLegal,
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<'monthly_trial' | 'annual'>(initialPlan);
   const [processing, setProcessing] = useState(false);
@@ -302,6 +305,36 @@ export const PlansCheckoutView: React.FC<PlansCheckoutViewProps> = ({
                     : 'الدفع يعمل بوضع التجربة عبر بوابة ميسّر (Moyasar) — لا يُخصم أي مبلغ حقيقي.'}
                 </span>
               </p>
+
+              {onOpenLegal && (
+                <p className="checkout-legal-consent">
+                  بإتمام الدفع، فإنكِ توافقين على{' '}
+                  <button
+                    type="button"
+                    className="checkout-legal-btn"
+                    onClick={() => onOpenLegal('terms')}
+                  >
+                    الشروط والأحكام
+                  </button>
+                  {' '}و{' '}
+                  <button
+                    type="button"
+                    className="checkout-legal-btn"
+                    onClick={() => onOpenLegal('refund')}
+                  >
+                    سياسة الاسترجاع والإلغاء
+                  </button>
+                  {' '}و{' '}
+                  <button
+                    type="button"
+                    className="checkout-legal-btn"
+                    onClick={() => onOpenLegal('privacy')}
+                  >
+                    سياسة الخصوصية
+                  </button>
+                  .
+                </p>
+              )}
             </div>
           ) : (
             <>

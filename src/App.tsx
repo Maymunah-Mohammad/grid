@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   PlusCircle,
+  RotateCcw,
   ShieldCheck,
   Undo2,
   X,
@@ -1087,6 +1088,7 @@ export const App: React.FC = () => {
             moyasarServerVerifyReady={moyasarServerVerifyReady}
             initialError={checkoutError}
             onActivated={(u) => void handlePlanActivated(u)}
+            onOpenLegal={(tab) => setLegalTab(tab)}
           />
         )}
 
@@ -1224,7 +1226,16 @@ export const App: React.FC = () => {
                 onClick={() => setLegalTab('terms')}
               >
                 <FileText size={14} aria-hidden="true" />
-                <span>شروط الاستخدام</span>
+                <span>الشروط والأحكام</span>
+              </button>
+              <span className="footer-legal-dot" aria-hidden="true">·</span>
+              <button
+                type="button"
+                className="footer-legal-link"
+                onClick={() => setLegalTab('refund')}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                <span>سياسة الاسترجاع والإلغاء</span>
               </button>
             </div>
           </div>

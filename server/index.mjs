@@ -1293,9 +1293,16 @@ app.post('/api/contact', async (req, res) => {
 
 // ==================== STATIC SPA SERVING (PRODUCTION) ====================
 if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
+  // Serve Apple Pay / domain verification files inside /.well-known/ cleanly
+  app.use(
+    '/.well-known',
+    express.static(path.join(DIST_DIR, '.well-known'), { dotfiles: 'allow' })
+  );
   app.use(express.static(DIST_DIR));
   app.use((req, res, next) => {
-    if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+    if (req.method !== 'GET' || req.path.startsWith('/api/') || req.path.startsWith('/.well-known/')) {
+      return next();
+    }
     return res.sendFile(path.join(DIST_DIR, 'index.html'));
   });
 }

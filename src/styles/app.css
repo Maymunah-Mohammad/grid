@@ -3038,6 +3038,29 @@ textarea {
   color: var(--ink);
 }
 
+.checkout-legal-consent {
+  margin: 0;
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+  line-height: 1.75;
+}
+
+.checkout-legal-btn {
+  border: none;
+  background: transparent;
+  padding: 0.15rem 0.1rem;
+  color: var(--navy);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.checkout-legal-btn:hover {
+  color: var(--ink);
+}
+
 @media (max-width: 960px) {
   .features-grid {
     grid-template-columns: 1fr;

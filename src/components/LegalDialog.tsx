@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
-import { FileText, Lock, ShieldCheck, X } from 'lucide-react';
+import { FileText, Lock, RotateCcw, ShieldCheck, X } from 'lucide-react';
 
-export type LegalTab = 'privacy' | 'terms';
+export type LegalTab = 'privacy' | 'terms' | 'refund';
 
 interface LegalDialogProps {
   initialTab: LegalTab;
@@ -22,7 +22,12 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const isPrivacy = initialTab === 'privacy';
+  const titleText =
+    initialTab === 'privacy'
+      ? 'سياسة الخصوصية وسرّية المشاريع'
+      : initialTab === 'refund'
+        ? 'سياسة الاسترجاع والإلغاء'
+        : 'الشروط والأحكام';
 
   return (
     <div
@@ -41,10 +46,16 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
         <div className="modal-head">
           <div className="legal-head-title-wrap">
             <span className="soft-icon emerald" aria-hidden="true">
-              {isPrivacy ? <ShieldCheck size={18} /> : <FileText size={18} />}
+              {initialTab === 'privacy' ? (
+                <ShieldCheck size={18} />
+              ) : initialTab === 'refund' ? (
+                <RotateCcw size={18} />
+              ) : (
+                <FileText size={18} />
+              )}
             </span>
             <h2 id="legal-dialog-title" className="modal-heading">
-              {isPrivacy ? 'سياسة الخصوصية وسرّية المشاريع' : 'شروط الاستخدام'}
+              {titleText}
             </h2>
           </div>
           <button
@@ -57,12 +68,12 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
           </button>
         </div>
 
-        <div className="legal-tabs" role="tablist" aria-label="الوثائق القانونية">
+        <div className="legal-tabs" role="tablist" aria-label="السياسات والشروط">
           <button
             type="button"
             role="tab"
-            aria-selected={isPrivacy}
-            className={`legal-tab-btn ${isPrivacy ? 'active' : ''}`}
+            aria-selected={initialTab === 'privacy'}
+            className={`legal-tab-btn ${initialTab === 'privacy' ? 'active' : ''}`}
             onClick={() => onChangeTab('privacy')}
           >
             <ShieldCheck size={15} aria-hidden="true" />
@@ -71,17 +82,27 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
           <button
             type="button"
             role="tab"
-            aria-selected={!isPrivacy}
-            className={`legal-tab-btn ${!isPrivacy ? 'active' : ''}`}
+            aria-selected={initialTab === 'terms'}
+            className={`legal-tab-btn ${initialTab === 'terms' ? 'active' : ''}`}
             onClick={() => onChangeTab('terms')}
           >
             <FileText size={15} aria-hidden="true" />
-            <span>شروط الاستخدام</span>
+            <span>الشروط والأحكام</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={initialTab === 'refund'}
+            className={`legal-tab-btn ${initialTab === 'refund' ? 'active' : ''}`}
+            onClick={() => onChangeTab('refund')}
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+            <span>الاسترجاع والإلغاء</span>
           </button>
         </div>
 
         <div className="legal-body" role="tabpanel">
-          {isPrivacy ? (
+          {initialTab === 'privacy' && (
             <>
               <div className="legal-pledge-box">
                 <Lock size={18} aria-hidden="true" />
@@ -103,7 +124,7 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
               <section className="legal-section">
                 <h3>2. كيف نحمي بياناتكِ؟</h3>
                 <p>
-                  نحمي حسابكِ ومشاريعكِ بالطرق التقنية المعروفة والمعتمدة، مثل الاتصال المشفّر وحماية جلسات الدخول وفصل حساب كل مستخدم عن الآخر.
+                  نحمي حسابكِ ومشاريعكِ بالطرق التقنية المعروفة والمعتمدة، مثل الاتصال المشفّر (HTTPS) وحماية جلسات الدخول وفصل حساب كل مستخدم عن الآخر. أما بيانات بطاقتكِ البنكية فلا تُحفظ لدينا أبداً، بل تُعالج مباشرةً عبر بوابة الدفع المرخّصة «ميسّر» (Moyasar).
                 </p>
               </section>
 
@@ -123,12 +144,14 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
                 </ul>
               </section>
             </>
-          ) : (
+          )}
+
+          {initialTab === 'terms' && (
             <>
               <section className="legal-section">
                 <h3>1. ما هو «<span className="brand-wordmark">ميزان</span>»؟</h3>
                 <p>
-                  «<span className="brand-wordmark">ميزان</span>» أداة رقمية تساعدكِ على فحص توازن خطة مشروعكِ عبر 30 نقطة في 10 محاور. طوّرت المنصة وتديرها <strong>ميمونة الدغيثر</strong> في المملكة العربية السعودية.
+                  «<span className="brand-wordmark">ميزان</span>» أداة رقمية تساعدكِ على فحص توازن قرارات مشروعكِ عبر 30 سؤالاً. طوّرت المنصة وتديرها <strong>ميمونة الدغيثر</strong> في المملكة العربية السعودية.
                 </p>
               </section>
 
@@ -140,25 +163,67 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
               </section>
 
               <section className="legal-section">
-                <h3>3. سرّية المشاريع وحدود الأمان</h3>
+                <h3>3. الباقات، الأسعار، وتسليم الخدمة الرقمية</h3>
+                <ul className="legal-list">
+                  <li><strong>الباقة الشهرية :</strong> 35 ريالاً سعودياً شهرياً (شامل الضريبة) — لمشروع واحد، وتشمل حتى 50 تحليل ذكاء اصطناعي شهرياً.</li>
+                  <li><strong>الباقة السنوية الكاملة :</strong> 285 ريالاً سعودياً سنوياً (شامل الضريبة) — لعدد غير محدود من المشاريع، وتشمل حتى 300 تحليل ذكاء اصطناعي سنوياً.</li>
+                  <li><strong>التسليم الفوري :</strong> الخدمة رقمية بالكامل ولا تتطلب شحناً؛ يُفعَّل حسابكِ وتفتح لوحة المشاريع مباشرةً فور نجاح الدفع.</li>
+                  <li><strong>وسائل الدفع والعملة :</strong> جميع الأسعار بالريال السعودي (SAR)، وتُعالج المدفوعات بأمان عبر بوابة «ميسّر» (مدى، فيزا، ماستركارد، وApple Pay).</li>
+                </ul>
+              </section>
+
+              <section className="legal-section">
+                <h3>4. سرّية المشاريع وحدود الأمان</h3>
                 <p>
                   مشاريعكِ خاصة بكِ وحدكِ، ولا تطّلع إدارة الموقع على أي معلومات تخصها. نحمي البيانات بالطرق التقنية المعروفة، والموقع غير مسؤول عن أي اختراق غير مشروع يصدر من طرف خارجي. كما يلتزم كل مستخدم بحفظ سرّية كلمة مروره وعدم استخدام الموقع فيما يخالف الأنظمة.
                 </p>
               </section>
 
               <section className="legal-section">
-                <h3>4. الباقات والأسعار</h3>
+                <h3>5. التواصل والنظام المعمول به</h3>
+                <p>
+                  يُدار موقع «<span className="brand-wordmark">ميزان</span>» بواسطة <strong>ميمونة الدغيثر</strong> في المملكة العربية السعودية، وتخضع هذه الشروط والأحكام للأنظمة المعمول بها في المملكة. للتواصل أو الدعم، استخدمي قسم «التواصل معنا» في الموقع أو حساب لينكدإن في التذييل.
+                </p>
+              </section>
+            </>
+          )}
+
+          {initialTab === 'refund' && (
+            <>
+              <section className="legal-section">
+                <h3>1. طبيعة الخدمة والتفعيل الفوري</h3>
+                <p>
+                  الاشتراك في «<span className="brand-wordmark">ميزان</span>» هو خدمة رقمية تُفعَّل مباشرةً في حسابكِ فور تأكيد الدفع، ولا يوجد شحن أو توصيل مادي.
+                </p>
+              </section>
+
+              <section className="legal-section">
+                <h3>2. متى يمكنكِ طلب الاسترجاع؟</h3>
                 <ul className="legal-list">
-                  <li><strong>الباقة الشهرية :</strong> 35 ريالاً شهرياً (شامل الضريبة) لمشروع واحد فقط.</li>
-                  <li><strong>الباقة السنوية الكاملة :</strong> 285 ريالاً سنوياً (شامل الضريبة) لعدد غير محدود من المشاريع.</li>
-                  <li>أي تعديل مستقبلي في الأسعار يُعلن بوضوح قبل تطبيقه على الاشتراكات الجديدة.</li>
+                  <li><strong>استرجاع كامل خلال 3 أيام :</strong> يمكنكِ طلب استرجاع كامل المبلغ خلال 3 أيام من تاريخ الدفع إذا لم تستخدمي تحليلات الذكاء الاصطناعي في حسابكِ بعد.</li>
+                  <li><strong>الخلل التقني :</strong> إذا واجهتِ مشكلة تقنية تمنعكِ من استخدام المنصة ولم نتمكن من حلها خلال 3 أيام عمل من بلاغكِ، يحق لكِ استرجاع كامل المبلغ.</li>
+                  <li><strong>بعد الاستخدام الفعلي :</strong> بعد البدء في استخدام تحليلات الذكاء الاصطناعي واستهلاك الخدمة الرقمية، لا يمكن استرجاع مبلغ الفترة الجارية.</li>
                 </ul>
               </section>
 
               <section className="legal-section">
-                <h3>5. التواصل والنظام المعمول به</h3>
+                <h3>3. كيف ومتى يصل المبلغ المسترجع؟</h3>
                 <p>
-                  يُدار موقع «<span className="brand-wordmark">ميزان</span>» بواسطة <strong>ميمونة الدغيثر</strong>، وتخضع هذه الشروط للأنظمة المعمول بها في المملكة العربية السعودية. ويمكنكِ التواصل معنا في أي وقت عبر قسم «التواصل» أو عبر لينكدإن.
+                  عند قبول طلب الاسترجاع، يُعاد المبلغ إلى <strong>نفس وسيلة الدفع الأصلية</strong> التي دفعتِ بها (مدى، فيزا، ماستركارد، أو البطاقة المرتبطة بـ Apple Pay) عبر بوابة «ميسّر». تستغرق عودة المبلغ عادةً من <strong>3 إلى 14 يوم عمل</strong> حسب إجراءات البنك المُصدِر لبطاقتكِ.
+                </p>
+              </section>
+
+              <section className="legal-section">
+                <h3>4. إلغاء الاشتراك</h3>
+                <p>
+                  لا يوجد تجديد تلقائي إجباري ولا توجد أي رسوم إلغاء؛ عند انتهاء مدة باقتكِ (شهر أو سنة) يمكنكِ التوقف ببساطة دون أي خصم إضافي، أو التجديد متى شئتِ.
+                </p>
+              </section>
+
+              <section className="legal-section">
+                <h3>5. طريقة تقديم طلب استرجاع</h3>
+                <p>
+                  أرسلي لنا رسالة عبر قسم <strong>«التواصل معنا»</strong> في الصفحة الرئيسية مع بريدكِ الإلكتروني المسجّل ورقم عملية الدفع، وسنرد عليكِ خلال يومي عمل.
                 </p>
               </section>
             </>
