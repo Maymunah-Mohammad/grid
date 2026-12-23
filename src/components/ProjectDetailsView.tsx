@@ -363,7 +363,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                   ) : (
                     <ThumbsDown size={13} aria-hidden="true" />
                   )}
-                  <span>شكراً لك، تم حفظ رأيك بلطف.</span>
+                  <span>شكراً لك، تم حفظ رأيك.</span>
                 </span>
                 <button
                   type="button"
