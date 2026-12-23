@@ -5,6 +5,34 @@ export const PaymentBadges: React.FC = () => {
     <div className="footer-payments" aria-label="وسائل الدفع المقبولة عبر ميسّر">
       <span className="footer-payments-label">وسائل الدفع :</span>
       <div className="footer-payments-list" dir="ltr">
+        {/* Apple Pay */}
+        <span className="payment-badge-pill" title="Apple Pay">
+          <svg
+            width="44"
+            height="18"
+            viewBox="0 0 54 24"
+            fill="none"
+            role="img"
+            aria-label="Apple Pay"
+          >
+            <path
+              d="M12.95 7.45c.56-.69.94-1.64.84-2.6-.81.04-1.8.54-2.38 1.22-.52.6-.98 1.57-.86 2.5.91.07 1.83-.46 2.4-1.12zm.83 1.32c-1.33-.08-2.46.76-3.1.76-.64 0-1.61-.72-2.66-.7-1.37.02-2.63.8-3.33 2.02-1.42 2.47-.37 6.13 1.02 8.13.68.99 1.49 2.09 2.55 2.05 1.03-.04 1.42-.66 2.66-.66 1.24 0 1.59.66 2.67.64 1.1-.02 1.8-.99 2.47-1.98.78-1.14 1.1-2.25 1.12-2.31-.03-.01-2.15-.82-2.17-3.27-.02-2.05 1.67-3.03 1.75-3.08-.96-1.41-2.45-1.56-2.98-1.6z"
+              fill="#161a22"
+            />
+            <text
+              x="21"
+              y="17.3"
+              fill="#161a22"
+              fontFamily="Plus Jakarta Sans, -apple-system, BlinkMacSystemFont, sans-serif"
+              fontWeight="600"
+              fontSize="14"
+              letterSpacing="-0.2"
+            >
+              Pay
+            </text>
+          </svg>
+        </span>
+
         {/* mada */}
         <span className="payment-badge-pill" title="مدى (mada)">
           <svg
