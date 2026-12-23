@@ -124,7 +124,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               aria-required="true"
               aria-invalid={nameError}
               aria-describedby={nameError ? 'proj-name-error' : 'proj-name-hint'}
-              placeholder="مثال: استديو بيلاتس، متجر عطور، منصة تدريب..."
+              placeholder="مثال : مخبز مختص، مكتب مقاولات، نادٍ رياضي..."
               autoFocus
             />
             {nameError ? (

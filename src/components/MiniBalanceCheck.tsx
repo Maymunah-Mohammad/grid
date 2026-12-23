@@ -301,7 +301,7 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
               maxLength={250}
               value={projectIdea}
               onChange={(e) => setProjectIdea(e.target.value)}
-              placeholder="مثال : استديو بيلاتس نسائي في الرياض بنظام باقات شهرية"
+              placeholder="مثال : مخبز مختص في الرياض بنظام طلبات يومية واشتراكات"
             />
           </div>
 
