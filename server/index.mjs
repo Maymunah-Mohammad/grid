@@ -57,6 +57,13 @@ const OWNER_EMAILS = (process.env.ALLOWED_EMAILS || process.env.OWNER_EMAILS || 
   .split(',')
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
+
+function isOwnerEmail(rawEmail) {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  if (!email) return false;
+  if (OWNER_EMAILS.length > 0) return OWNER_EMAILS.includes(email);
+  return !IS_PROD && email === 'wr.maymunah@gmail.com';
+}
 const SESSION_SECRET =
   process.env.SESSION_SECRET ||
   crypto
@@ -115,7 +122,7 @@ function verifyPassword(password, storedHash) {
 function formatPublicUser(record) {
   if (!record) return null;
   const email = String(record.email || '').toLowerCase();
-  const isOwner = OWNER_EMAILS.includes(email);
+  const isOwner = isOwnerEmail(email);
   const plan = isOwner && (!record.plan || record.plan === 'none') ? 'annual' : record.plan || 'none';
   const planExpiresAt = record.plan_expires_at || record.planExpiresAt || null;
   const notExpired = !planExpiresAt || Date.parse(planExpiresAt) > Date.now();
@@ -130,6 +137,7 @@ function formatPublicUser(record) {
     plan: isSubscribed ? plan : 'none',
     planExpiresAt: isSubscribed ? planExpiresAt : null,
     isSubscribed,
+    isOwner,
     maxProjects,
   };
 }
@@ -147,7 +155,7 @@ async function getUserByEmail(rawEmail) {
 
 async function upsertUser(user) {
   const email = String(user.email || '').trim().toLowerCase();
-  const isOwner = OWNER_EMAILS.includes(email);
+  const isOwner = isOwnerEmail(email);
   const existing = await getUserByEmail(email);
   const nextPlan =
     user.plan !== undefined
@@ -414,6 +422,17 @@ async function requireSubscribed(req, res, next) {
     if (!req.user?.isSubscribed) {
       return res.status(402).json({
         error: 'يرجى اختيار باقة وإتمام الاشتراك أولاً للوصول إلى المشاريع.',
+      });
+    }
+    return next();
+  });
+}
+
+async function requireOwner(req, res, next) {
+  return requireAuth(req, res, () => {
+    if (!isOwnerEmail(req.user?.email)) {
+      return res.status(403).json({
+        error: 'هذه الصفحة مخصّصة لإدارة المنصة فقط.',
       });
     }
     return next();
@@ -936,7 +955,7 @@ async function incrementAiUsedCount(email, periodKey) {
 
 async function getUserAiQuota(user) {
   if (!user || !user.isSubscribed) return null;
-  const isOwner = OWNER_EMAILS.includes(user.email.toLowerCase());
+  const isOwner = isOwnerEmail(user.email);
   const { periodKey, periodLabel, limit } = getAiPeriodForPlan(user.plan);
   const used = await getAiUsedCount(user.email.toLowerCase(), periodKey);
   return {
@@ -1031,7 +1050,7 @@ app.post('/api/analyze-grid', requireSubscribed, async (req, res) => {
   }
 
   const userEmail = req.user.email.toLowerCase();
-  const isOwner = OWNER_EMAILS.includes(userEmail);
+  const isOwner = isOwnerEmail(userEmail);
   const { periodKey, periodLabel, limit } = getAiPeriodForPlan(req.user.plan);
 
   // 1. Check plan quota (50/month for Monthly, 300/year for Annual; owner unlimited)
@@ -1633,6 +1652,242 @@ app.get('/api/analytics/summary', requireAuth, async (req, res) => {
   } catch (err) {
     console.error('[analytics] summary error:', err);
     return res.status(500).json({ error: 'تعذر قراءة ملخص التحليلات.' });
+  }
+});
+
+// ==================== OWNER ADMIN DASHBOARD ENDPOINTS ====================
+app.get('/api/admin/overview', requireOwner, async (_req, res) => {
+  try {
+    if (dbReady && pool) {
+      const [usersRes, feedbackRes, contactsRes, paymentsRes, funnelRes, sourcesRes] =
+        await Promise.all([
+          pool.query(`
+            SELECT
+              COUNT(*)::int AS total_users,
+              COUNT(*) FILTER (
+                WHERE plan IN ('monthly_trial', 'annual')
+                  AND (plan_expires_at IS NULL OR plan_expires_at > NOW())
+              )::int AS subscribed_users,
+              COUNT(*) FILTER (
+                WHERE plan = 'monthly_trial'
+                  AND (plan_expires_at IS NULL OR plan_expires_at > NOW())
+              )::int AS monthly_users,
+              COUNT(*) FILTER (
+                WHERE plan = 'annual'
+                  AND (plan_expires_at IS NULL OR plan_expires_at > NOW())
+              )::int AS annual_users
+            FROM grid_users
+          `),
+          pool.query(`
+            SELECT id, user_email, project_id, project_name, rating, comment, created_at
+            FROM grid_feedback
+            ORDER BY created_at DESC
+            LIMIT 100
+          `),
+          pool.query(`
+            SELECT id, name, email, message, created_at
+            FROM grid_contacts
+            ORDER BY created_at DESC
+            LIMIT 100
+          `),
+          pool.query(`
+            SELECT payment_id, user_email, plan, amount_halalas, currency, status, mode, verified_by_server, created_at
+            FROM grid_payments
+            ORDER BY created_at DESC
+            LIMIT 60
+          `),
+          pool.query(`
+            SELECT event_name, COUNT(*)::int AS total, COUNT(DISTINCT session_id)::int AS unique_sessions
+            FROM grid_marketing_events
+            WHERE created_at >= NOW() - INTERVAL '30 days'
+            GROUP BY event_name
+            ORDER BY total DESC
+          `),
+          pool.query(`
+            SELECT COALESCE(NULLIF(utm_source, ''), referrer, 'direct') AS source,
+                   COALESCE(NULLIF(utm_campaign, ''), '-') AS campaign,
+                   COUNT(DISTINCT session_id)::int AS sessions,
+                   COUNT(*) FILTER (WHERE event_name = 'sign_up')::int AS signups,
+                   COUNT(*) FILTER (WHERE event_name = 'purchase')::int AS purchases
+            FROM grid_marketing_events
+            WHERE created_at >= NOW() - INTERVAL '30 days'
+            GROUP BY source, campaign
+            ORDER BY sessions DESC
+            LIMIT 30
+          `),
+        ]);
+
+      const u = usersRes.rows[0] || {};
+      const feedback = feedbackRes.rows.map((r) => ({
+        id: r.id,
+        userEmail: r.user_email,
+        projectName: r.project_name || '',
+        rating: r.rating === 'negative' ? 'negative' : 'positive',
+        comment: r.comment || '',
+        createdAt: r.created_at,
+      }));
+      const contacts = contactsRes.rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        email: r.email,
+        message: r.message,
+        createdAt: r.created_at,
+      }));
+      const payments = paymentsRes.rows.map((r) => ({
+        paymentId: r.payment_id,
+        userEmail: r.user_email,
+        plan: r.plan,
+        amountSar: Math.round(Number(r.amount_halalas || 0)) / 100,
+        status: r.status,
+        mode: r.mode,
+        verifiedByServer: Boolean(r.verified_by_server),
+        createdAt: r.created_at,
+      }));
+
+      const positiveFeedback = feedback.filter((f) => f.rating === 'positive').length;
+      const negativeFeedback = feedback.filter((f) => f.rating === 'negative').length;
+      const liveRevenueSar = payments
+        .filter((p) => p.mode === 'live' && p.status === 'paid')
+        .reduce((acc, p) => acc + p.amountSar, 0);
+      const testPaymentsCount = payments.filter((p) => p.mode === 'test').length;
+
+      return res.json({
+        stats: {
+          totalUsers: Number(u.total_users || 0),
+          subscribedUsers: Number(u.subscribed_users || 0),
+          monthlyUsers: Number(u.monthly_users || 0),
+          annualUsers: Number(u.annual_users || 0),
+          totalFeedback: feedback.length,
+          positiveFeedback,
+          negativeFeedback,
+          totalContacts: contacts.length,
+          liveRevenueSar,
+          testPaymentsCount,
+          moyasarTestMode: MOYASAR_IS_TEST,
+        },
+        feedback,
+        contacts,
+        payments,
+        funnel: funnelRes.rows,
+        sources: sourcesRes.rows,
+      });
+    }
+
+    // Local dev JSON fallback
+    const localUsers = Object.values(readLocalUsers());
+    const activeSubs = localUsers.filter((u) => {
+      const plan = u.plan || 'none';
+      const exp = u.plan_expires_at || u.planExpiresAt || null;
+      return (plan === 'monthly_trial' || plan === 'annual') && (!exp || Date.parse(exp) > Date.now());
+    });
+    const rawFeedback = fs.existsSync(LOCAL_FEEDBACK_PATH)
+      ? JSON.parse(fs.readFileSync(LOCAL_FEEDBACK_PATH, 'utf-8'))
+      : [];
+    const feedback = (Array.isArray(rawFeedback) ? rawFeedback : []).map((r) => ({
+      id: r.id,
+      userEmail: r.userEmail || r.user_email || '',
+      projectName: r.projectName || r.project_name || '',
+      rating: r.rating === 'negative' ? 'negative' : 'positive',
+      comment: r.comment || '',
+      createdAt: r.createdAt || r.created_at || '',
+    }));
+    const rawContacts = fs.existsSync(LOCAL_CONTACTS_PATH)
+      ? JSON.parse(fs.readFileSync(LOCAL_CONTACTS_PATH, 'utf-8'))
+      : [];
+    const contacts = (Array.isArray(rawContacts) ? rawContacts : []).map((r) => ({
+      id: r.id,
+      name: r.name || '',
+      email: r.email || '',
+      message: r.message || '',
+      createdAt: r.createdAt || r.created_at || '',
+    }));
+    const rawPayments = Object.values(readLocalPayments());
+    const payments = rawPayments.map((r) => ({
+      paymentId: r.payment_id,
+      userEmail: r.user_email,
+      plan: r.plan,
+      amountSar: Math.round(Number(r.amount_halalas || 0)) / 100,
+      status: r.status,
+      mode: r.mode,
+      verifiedByServer: Boolean(r.verified_by_server),
+      createdAt: r.created_at || '',
+    }));
+    const rawEvents = fs.existsSync(LOCAL_MARKETING_EVENTS_PATH)
+      ? JSON.parse(fs.readFileSync(LOCAL_MARKETING_EVENTS_PATH, 'utf-8'))
+      : [];
+    const eventMap = new Map();
+    for (const ev of Array.isArray(rawEvents) ? rawEvents : []) {
+      const name = ev.event_name || 'unknown';
+      const cur = eventMap.get(name) || { event_name: name, total: 0, sessions: new Set() };
+      cur.total += 1;
+      if (ev.session_id) cur.sessions.add(ev.session_id);
+      eventMap.set(name, cur);
+    }
+    const funnel = Array.from(eventMap.values()).map((e) => ({
+      event_name: e.event_name,
+      total: e.total,
+      unique_sessions: e.sessions.size,
+    }));
+
+    return res.json({
+      stats: {
+        totalUsers: localUsers.length,
+        subscribedUsers: activeSubs.length,
+        monthlyUsers: activeSubs.filter((u) => u.plan === 'monthly_trial').length,
+        annualUsers: activeSubs.filter((u) => u.plan === 'annual').length,
+        totalFeedback: feedback.length,
+        positiveFeedback: feedback.filter((f) => f.rating === 'positive').length,
+        negativeFeedback: feedback.filter((f) => f.rating === 'negative').length,
+        totalContacts: contacts.length,
+        liveRevenueSar: payments
+          .filter((p) => p.mode === 'live' && p.status === 'paid')
+          .reduce((acc, p) => acc + p.amountSar, 0),
+        testPaymentsCount: payments.filter((p) => p.mode === 'test').length,
+        moyasarTestMode: MOYASAR_IS_TEST,
+      },
+      feedback,
+      contacts,
+      payments,
+      funnel,
+      sources: [],
+    });
+  } catch (err) {
+    console.error('[admin] overview error:', err);
+    return res.status(500).json({ error: 'تعذر تحميل بيانات لوحة الإدارة حالياً.' });
+  }
+});
+
+app.post('/api/admin/reset-test-subscriptions', requireOwner, async (_req, res) => {
+  try {
+    let resetCount = 0;
+    if (dbReady && pool) {
+      const ownerList = OWNER_EMAILS.length > 0 ? OWNER_EMAILS : ['wr.maymunah@gmail.com'];
+      const result = await pool.query(
+        `UPDATE grid_users
+         SET plan = 'none', plan_expires_at = NULL, updated_at = NOW()
+         WHERE LOWER(email) <> ALL($1::text[])
+           AND plan <> 'none'
+           AND LOWER(email) NOT IN (
+             SELECT LOWER(user_email) FROM grid_payments WHERE mode = 'live' AND status = 'paid'
+           )`,
+        [ownerList]
+      );
+      resetCount = result.rowCount || 0;
+    } else {
+      const map = readLocalUsers();
+      for (const email of Object.keys(map)) {
+        if (!isOwnerEmail(email) && map[email].plan && map[email].plan !== 'none') {
+          map[email].plan = 'none';
+          map[email].plan_expires_at = null;
+          resetCount += 1;
+        }
+      }
+      writeLocalUsers(map);
+    }
+    return res.json({ ok: true, resetCount });
+  } catch (err) {
+    console.error('[admin] reset-test-subscriptions error:', err);
+    return res.status(500).json({ error: 'تعذر تصفير اشتراكات التجربة حالياً.' });
   }
 });
 

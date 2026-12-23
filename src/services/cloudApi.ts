@@ -11,6 +11,7 @@ export interface AuthUser {
   plan: SubscriptionPlan;
   planExpiresAt?: string | null;
   isSubscribed: boolean;
+  isOwner?: boolean;
   maxProjects: number | null;
 }
 
@@ -230,4 +231,80 @@ export async function submitContactMessage(params: {
     const data = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(data.error || 'تعذر إرسال رسالتك حالياً.');
   }
+}
+
+export interface AdminFeedbackItem {
+  id: string;
+  userEmail: string;
+  projectName: string;
+  rating: 'positive' | 'negative';
+  comment: string;
+  createdAt: string;
+}
+
+export interface AdminContactItem {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface AdminPaymentItem {
+  paymentId: string;
+  userEmail: string;
+  plan: string;
+  amountSar: number;
+  status: string;
+  mode: string;
+  verifiedByServer: boolean;
+  createdAt: string;
+}
+
+export interface AdminOverviewData {
+  stats: {
+    totalUsers: number;
+    subscribedUsers: number;
+    monthlyUsers: number;
+    annualUsers: number;
+    totalFeedback: number;
+    positiveFeedback: number;
+    negativeFeedback: number;
+    totalContacts: number;
+    liveRevenueSar: number;
+    testPaymentsCount: number;
+    moyasarTestMode: boolean;
+  };
+  feedback: AdminFeedbackItem[];
+  contacts: AdminContactItem[];
+  payments: AdminPaymentItem[];
+  funnel: Array<{ event_name: string; total: number; unique_sessions: number }>;
+  sources: Array<{
+    source: string;
+    campaign: string;
+    sessions: number;
+    signups: number;
+    purchases: number;
+  }>;
+}
+
+export async function fetchAdminOverview(): Promise<AdminOverviewData> {
+  const res = await fetch('/api/admin/overview', { credentials: 'include' });
+  const data = (await res.json().catch(() => ({}))) as AdminOverviewData & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || 'تعذر تحميل لوحة الإدارة.');
+  }
+  return data;
+}
+
+export async function resetTestSubscriptions(): Promise<{ resetCount: number }> {
+  const res = await fetch('/api/admin/reset-test-subscriptions', {
+    method: 'POST',
+    credentials: 'include',
+  });
+  const data = (await res.json().catch(() => ({}))) as { resetCount?: number; error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || 'تعذر تصفير اشتراكات التجربة.');
+  }
+  return { resetCount: Number(data.resetCount || 0) };
 }

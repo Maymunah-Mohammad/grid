@@ -5,6 +5,7 @@ import {
   FolderKanban,
   HelpCircle,
   Home,
+  LayoutDashboard,
   Loader2,
   Lock,
   LogIn,
@@ -16,6 +17,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+import { AdminDashboardView } from './components/AdminDashboardView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { HelpDialog } from './components/HelpDialog';
 import { HomeLandingView } from './components/HomeLandingView';
@@ -53,7 +55,8 @@ type ViewMode =
   | { type: 'plans'; preferredPlan?: 'monthly_trial' | 'annual' }
   | { type: 'projects' }
   | { type: 'new'; editingId?: string }
-  | { type: 'details'; projectId: string };
+  | { type: 'details'; projectId: string }
+  | { type: 'admin' };
 
 interface ToastState {
   message: string;
@@ -878,6 +881,21 @@ export const App: React.FC = () => {
                       <span>مشروع جديد</span>
                     </button>
 
+                    {user.isOwner && (
+                      <button
+                        type="button"
+                        className={`nav-tab ${view.type === 'admin' ? 'active' : ''}`}
+                        aria-current={view.type === 'admin' ? 'page' : undefined}
+                        onClick={() => {
+                          setView({ type: 'admin' });
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        <LayoutDashboard size={16} aria-hidden="true" />
+                        <span>الإدارة</span>
+                      </button>
+                    )}
+
                     {user.plan === 'monthly_trial' && (
                       <button
                         type="button"
@@ -1064,6 +1082,20 @@ export const App: React.FC = () => {
                       <PlusCircle size={16} aria-hidden="true" />
                       <span>مشروع جديد</span>
                     </button>
+                    {user.isOwner && (
+                      <button
+                        type="button"
+                        className={`mobile-nav-item ${view.type === 'admin' ? 'active' : ''}`}
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          setView({ type: 'admin' });
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        <LayoutDashboard size={16} aria-hidden="true" />
+                        <span>لوحة الإدارة</span>
+                      </button>
+                    )}
                     {user.plan === 'monthly_trial' && (
                       <button
                         type="button"
@@ -1209,6 +1241,7 @@ export const App: React.FC = () => {
             }
           />
         )}
+        {view.type === 'admin' && user?.isOwner && <AdminDashboardView />}
       </main>
 
       <footer className="site-footer" aria-label="تذييل الموقع">
