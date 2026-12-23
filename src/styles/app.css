@@ -3587,21 +3587,18 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
+  font-weight: 400;
   color: var(--ink-secondary);
-}
-
-.footer-entity-name {
-  font-weight: 700;
-  color: var(--ink);
 }
 
 .footer-cr-number {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.78rem;
-  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--ink-secondary);
   white-space: nowrap;
 }
 
