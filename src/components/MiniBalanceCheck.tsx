@@ -4,20 +4,31 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  Loader2,
   RotateCcw,
+  ShieldAlert,
   Sparkles,
+  XCircle,
 } from 'lucide-react';
 import { trackEvent } from '../services/analytics';
 
 type MiniPillar = 'desirability' | 'profitability' | 'longevity';
+type MiniVerdict = 'valid' | 'needs_proof' | 'invalid';
 
 interface MiniItem {
-  id: string;
+  id: 'goals' | 'price' | 'retention';
   pillar: MiniPillar;
   pillarLabel: string;
   pillarColor: string;
   title: string;
   hint: string;
+  placeholder: string;
+}
+
+interface MiniAiReview {
+  id: string;
+  verdict: MiniVerdict;
+  feedback: string;
 }
 
 const MINI_ITEMS: MiniItem[] = [
@@ -28,14 +39,7 @@ const MINI_ITEMS: MiniItem[] = [
     pillarColor: '#C86D3B',
     title: 'هدف العميل واضح ومجرّب',
     hint: 'النتيجة الفعلية التي يدفع العميل لأجلها محددة ومختبرة في السوق',
-  },
-  {
-    id: 'barriers',
-    pillar: 'desirability',
-    pillarLabel: 'الطلب والعميل',
-    pillarColor: '#C86D3B',
-    title: 'عوائق الشراء مُزالة',
-    hint: 'رحلة الطلب والدفع سهلة ولا تمنع العميل من اتخاذ القرار',
+    placeholder: 'مثال : 15 عميلاً دفعوا فعلياً للخدمة بعد اختبارها خلال شهر...',
   },
   {
     id: 'price',
@@ -44,14 +48,7 @@ const MINI_ITEMS: MiniItem[] = [
     pillarColor: '#1D7A5F',
     title: 'التسعير والهامش مدروسان',
     hint: 'سعر يحقق هامش ربح صحياً دون الاعتماد على خصومات متكررة',
-  },
-  {
-    id: 'costs',
-    pillar: 'profitability',
-    pillarLabel: 'الربحية والمالية',
-    pillarColor: '#1D7A5F',
-    title: 'التكاليف الثابتة والمتغيرة مضبوطة',
-    hint: 'معرفة واضحة لتكلفة كل طلب والالتزامات الشهرية الثابتة',
+    placeholder: 'مثال : تكلفة الطلب 45 ريالاً والبيع بـ 120 ريالاً بهامش صافي 38%...',
   },
   {
     id: 'retention',
@@ -59,17 +56,19 @@ const MINI_ITEMS: MiniItem[] = [
     pillarLabel: 'الاستدامة والنمو',
     pillarColor: '#4B4E9D',
     title: 'خطة احتفاظ وعودة للعميل',
-    hint: 'تجربة ما بعد البيع تعيد العميل للشراء بدل الاعتماد على الإعلانات فقط',
-  },
-  {
-    id: 'cash',
-    pillar: 'longevity',
-    pillarLabel: 'الاستدامة والنمو',
-    pillarColor: '#4B4E9D',
-    title: 'احتياطي نقدي وسيولة أمان',
-    hint: 'هامش سيولة يحمي المشروع عند تباطؤ المبيعات أو تقلبات السوق',
+    hint: 'تجربة ما بعد البيع تعيد العميل للشراء دون الاعتماد على الإعلانات فقط',
+    placeholder: 'مثال : باقة شهرية وتذكير تلقائي أعاد 40% من العملاء للشراء...',
   },
 ];
+
+const VERDICT_META: Record<
+  MiniVerdict,
+  { label: string; className: string }
+> = {
+  valid: { label: 'تبرير صحيح', className: 'valid' },
+  needs_proof: { label: 'يحتاج دليلاً أوضح', className: 'needs-proof' },
+  invalid: { label: 'تبرير غير صحيح', className: 'invalid' },
+};
 
 interface MiniBalanceCheckProps {
   isSubscribed: boolean;
@@ -82,73 +81,193 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
   onJoinClick,
   onGoToProjects,
 }) => {
-  const [selected, setSelected] = useState<string[]>([]);
+  const [projectIdea, setProjectIdea] = useState('');
+  const [selected, setSelected] = useState<Array<MiniItem['id']>>([]);
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [aiReviews, setAiReviews] = useState<Record<string, MiniAiReview>>({});
+  const [aiSummary, setAiSummary] = useState<string>('');
+  const [analyzing, setAnalyzing] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const trackedInteractRef = useRef(false);
 
-  const toggleItem = (id: string) => {
+  const toggleItem = (id: MiniItem['id']) => {
+    setAiError(null);
     setSelected((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      const exists = prev.includes(id);
+      const next = exists ? prev.filter((x) => x !== id) : [...prev, id];
       if (!trackedInteractRef.current && next.length > 0) {
         trackedInteractRef.current = true;
         trackEvent('mini_check_interact', { checked_count: next.length });
+      }
+      if (exists) {
+        setAiReviews((old) => {
+          if (!old[id]) return old;
+          const copy = { ...old };
+          delete copy[id];
+          return copy;
+        });
       }
       return next;
     });
   };
 
+  const handleReasonChange = (id: MiniItem['id'], value: string) => {
+    setReasons((prev) => ({ ...prev, [id]: value }));
+    setAiError(null);
+    // Clear stale verdict on edited item so user knows they can re-run AI
+    setAiReviews((prev) => {
+      if (!prev[id]) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+  };
+
+  const handleReset = () => {
+    setProjectIdea('');
+    setSelected([]);
+    setReasons({});
+    setAiReviews({});
+    setAiSummary('');
+    setAiError(null);
+  };
+
+  const handleAnalyzeReasons = async () => {
+    if (selected.length === 0 || analyzing) return;
+    setAiError(null);
+    setAnalyzing(true);
+    trackEvent('mini_check_ai_analyze', {
+      checked_count: selected.length,
+      with_reason_count: selected.filter((id) => (reasons[id] || '').trim().length > 0).length,
+    });
+
+    try {
+      const response = await fetch('/api/mini-analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectIdea: projectIdea.trim(),
+          items: selected.map((id) => ({
+            id,
+            reason: (reasons[id] || '').trim(),
+          })),
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data?.error || 'تعذر تحليل التبرير حالياً. حاول مرة أخرى.');
+      }
+
+      const nextReviews: Record<string, MiniAiReview> = {};
+      if (Array.isArray(data?.reviews)) {
+        for (const rev of data.reviews) {
+          if (rev?.id && rev?.verdict && rev?.feedback) {
+            nextReviews[String(rev.id)] = {
+              id: String(rev.id),
+              verdict: rev.verdict as MiniVerdict,
+              feedback: String(rev.feedback),
+            };
+          }
+        }
+      }
+      setAiReviews(nextReviews);
+      setAiSummary(typeof data?.summary === 'string' ? data.summary : '');
+    } catch (err: unknown) {
+      setAiError(
+        err instanceof Error ? err.message : 'تعذر تحليل التبرير حالياً. حاول مرة أخرى.'
+      );
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const hasAiReview = Object.keys(aiReviews).length > 0;
+
   const result = useMemo(() => {
-    const has = (id: string) => selected.includes(id);
-    const desCount = (has('goals') ? 1 : 0) + (has('barriers') ? 1 : 0);
-    const profCount = (has('price') ? 1 : 0) + (has('costs') ? 1 : 0);
-    const longCount = (has('retention') ? 1 : 0) + (has('cash') ? 1 : 0);
+    const creditFor = (id: MiniItem['id']): number => {
+      if (!selected.includes(id)) return 0;
+      const rev = aiReviews[id];
+      if (!rev) return 100;
+      if (rev.verdict === 'valid') return 100;
+      if (rev.verdict === 'needs_proof') return 50;
+      return 0;
+    };
 
-    const desPct = Math.round((desCount / 2) * 100);
-    const profPct = Math.round((profCount / 2) * 100);
-    const longPct = Math.round((longCount / 2) * 100);
+    const desPct = creditFor('goals');
+    const profPct = creditFor('price');
+    const longPct = creditFor('retention');
 
-    // Balance-aware score: penalizes sharp imbalance across the 3 pillars
     const avg = (desPct + profPct + longPct) / 3;
     const spread = Math.max(desPct, profPct, longPct) - Math.min(desPct, profPct, longPct);
-    const score = selected.length === 0 ? 0 : Math.max(5, Math.round(avg - spread * 0.18));
+    const score =
+      selected.length === 0
+        ? 0
+        : desPct === 0 && profPct === 0 && longPct === 0
+          ? 0
+          : Math.max(5, Math.round(avg - spread * 0.18));
+
+    const reviewedList = selected
+      .map((id) => aiReviews[id])
+      .filter((r): r is MiniAiReview => Boolean(r));
+    const invalidCount = reviewedList.filter((r) => r.verdict === 'invalid').length;
+    const needsProofCount = reviewedList.filter((r) => r.verdict === 'needs_proof').length;
+    const validCount = reviewedList.filter((r) => r.verdict === 'valid').length;
 
     let verdict = 'ابدأ بتحديد النقاط';
     let tone: 'neutral' | 'warn' | 'good' = 'neutral';
     let insight =
-      'ضع علامة ✓ على النقاط المتحققة فعلياً في مشروعك الآن لترى قراءة التوازن المبدئية فوراً.';
+      'اختر من النقاط الـ 3، اكتب تبريرك لكل نقطة، ثم اضغط على زر المراجعة ليريك الذكاء الاصطناعي تقييمه مباشرة.';
 
     if (selected.length > 0) {
-      if (desPct >= 50 && profPct === 0) {
+      if (reviewedList.length > 0) {
+        if (invalidCount > 0) {
+          verdict = 'يوجد تبرير غير صحيح';
+          tone = 'warn';
+        } else if (needsProofCount > 0 || score < 78) {
+          verdict = 'يحتاج دليلاً أوضح';
+          tone = 'warn';
+        } else if (validCount === 3) {
+          verdict = 'تبرير متوازن ومدعوم بدليل';
+          tone = 'good';
+        } else {
+          verdict = 'تبرير مقبول — الفحص غير مكتمل';
+          tone = 'warn';
+        }
+        insight =
+          aiSummary ||
+          'راجع تفسير الذكاء الاصطناعي تحت كل نقطة، وأكمل باقي الـ 27 نقطة في النسخة الكاملة.';
+      } else if (desPct > 0 && profPct === 0) {
         verdict = 'توازن غير مكتمل — خطر مالي';
         tone = 'warn';
         insight =
-          'تركيز واضح على الطلب والعميل مع غياب التسعير أو ضبط التكاليف؛ قد تزيد المبيعات بينما يتآكل الكاش تدريجياً (فخ المبيعات بلا ربح).';
-      } else if (profPct >= 50 && desPct === 0) {
-        verdict = 'أساس مالي يحتاج إثبات طلب';
+          'اخترت نقطة الطلب والعميل بدون التسعير والهامش؛ اكتب تبريرك واضغط على التحليل بالذكاء الاصطناعي للتأكد من صحة الأساس.';
+      } else if (profPct > 0 && desPct === 0) {
+        verdict = 'تسعير يحتاج إثبات طلب';
         tone = 'warn';
         insight =
-          'الأرقام والتكاليف واضحة، لكن غياب إثبات هدف العميل أو إزالة عوائق الشراء قد يبطئ تحويل المهتمين إلى مشترين فعليين.';
-      } else if (desPct >= 50 && profPct >= 50 && longPct === 0) {
-        verdict = 'انطلاقة جيدة — الاستدامة ضعيفة';
+          'التسعير وحده لا يكفي دون التأكد من هدف العميل؛ اكتب تبريرك وجرّب مراجعة الذكاء الاصطناعي الآن.';
+      } else if (desPct > 0 && profPct > 0 && longPct === 0) {
+        verdict = 'بداية جيدة — الاستدامة غائبة';
         tone = 'warn';
         insight =
-          'المشروع يمتلك جاذبية وربحية مبدئية، لكن غياب الاحتفاظ بالعملاء والسيولة يجعلك تعتمد باستمرار على الإعلانات وحسّاساً لأي شهر بطيء.';
+          'الطلب والربحية حاضران، لكن غياب خطة الاحتفاظ بالعميل يرفع الاعتماد على الإعلانات. اكتب تبريرك واختبره بالذكاء الاصطناعي.';
       } else if (score >= 78) {
-        verdict = 'أساس مبدئي متوازن';
+        verdict = 'النقاط الـ 3 محددة — اختبر التبرير';
         tone = 'good';
         insight =
-          'تغطي الركائز الثلاث الأساسية بتوازن جيد. الخطوة الأهم الآن هي اختبار الـ 24 نقطة المتبقية ومراجعة مبرّراتك بالذكاء الاصطناعي للتأكد أنها مبنية على أدلة فعلية لا افتراضات.';
+          'اكتب تبريرك تحت كل نقطة واضغط «مراجعة التبرير بالذكاء الاصطناعي» لتتأكد أنها مبنية على دليل فعلي لا افتراضات.';
       } else {
-        verdict = 'توازن متوسط — توجد فجوات';
+        verdict = 'فحص مبدئي غير مكتمل';
         tone = 'warn';
         insight =
-          'توجد نقاط قوة واضحة لكن بعض المحاور ما زالت مفتوحة. الفحص الكامل عبر 30 سؤالاً يكشف لك بدقة الأولوية التالية وما يجب تجنّبه الآن.';
+          'اكتب تبريرك للنقاط التي اخترتها وشغّل التحليل بالذكاء الاصطناعي لترى التفسير فوراً.';
       }
     }
 
     return { desPct, profPct, longPct, score, verdict, tone, insight };
-  }, [selected]);
+  }, [selected, aiReviews, aiSummary]);
 
-  // Semi-circle gauge arc (0..100 -> -90..+90 deg)
   const angle = -90 + (result.score / 100) * 180;
   const gaugeColor =
     result.tone === 'good'
@@ -164,60 +283,156 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
       aria-labelledby="mini-check-heading"
     >
       <div className="landing-section-head">
-        <span className="landing-eyebrow">تجربة مجانية فورية · 30 ثانية</span>
-        <h2 id="mini-check-heading">جرّب فحص التوازن السريع لمشروعك الآن</h2>
+        <span className="landing-eyebrow">تجربة مجانية · 3 نقاط بالذكاء الاصطناعي</span>
+        <h2 id="mini-check-heading">جرّب فحص التبرير بالذكاء الاصطناعي الآن</h2>
         <p>
-          اختر النقاط المتحققة فعلياً في مشروعك من هذه النقاط الـ 6 (عينة من أصل 30 سؤالاً في «
-          <span className="brand-wordmark">ميزان</span>») وشاهد النتيجة تتحرك مباشرة قبل الاشتراك.
+          اختر النقاط المتحققة في مشروعك من هذه النقاط الـ 3، اكتب تبريرك تحت كل نقطة، وشاهد كيف يفسّر الذكاء الاصطناعي صحة اختيارك قبل الاشتراك.
         </p>
       </div>
 
       <div className="mini-check-card">
-        <div className="mini-check-list" role="group" aria-label="نقاط الفحص السريع">
-          {MINI_ITEMS.map((item) => {
-            const isChecked = selected.includes(item.id);
-            return (
-              <label
-                key={item.id}
-                className={`mini-check-item ${isChecked ? 'checked' : ''}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={isChecked}
-                  onChange={() => toggleItem(item.id)}
-                />
-                <span className="clean-checkbox" aria-hidden="true">
-                  {isChecked && <Check size={12} strokeWidth={3} />}
-                </span>
-                <div className="mini-check-copy">
-                  <div className="mini-check-top-line">
-                    <strong>{item.title}</strong>
-                    <span
-                      className="mini-pillar-tag"
-                      style={{ color: item.pillarColor, borderColor: `${item.pillarColor}33` }}
-                    >
-                      {item.pillarLabel}
+        <div className="mini-check-left">
+          <div className="mini-project-field">
+            <label htmlFor="mini-project-idea">فكرة مشروعك بسطر واحد (اختياري)</label>
+            <input
+              id="mini-project-idea"
+              type="text"
+              className="input-clean mini-project-input"
+              maxLength={250}
+              value={projectIdea}
+              onChange={(e) => setProjectIdea(e.target.value)}
+              placeholder="مثال : استديو بيلاتس نسائي في الرياض بنظام باقات شهرية"
+            />
+          </div>
+
+          <div className="mini-check-list" role="group" aria-label="نقاط الفحص السريع الثلاث">
+            {MINI_ITEMS.map((item) => {
+              const isChecked = selected.includes(item.id);
+              const review = aiReviews[item.id];
+              const verdictMeta = review ? VERDICT_META[review.verdict] : null;
+              const reasonId = `mini-reason-${item.id}`;
+
+              return (
+                <div
+                  key={item.id}
+                  className={`mini-check-item ${isChecked ? 'checked' : ''} ${
+                    review ? `reviewed-${review.verdict}` : ''
+                  }`}
+                >
+                  <label className="mini-check-toggle">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleItem(item.id)}
+                    />
+                    <span className="clean-checkbox" aria-hidden="true">
+                      {isChecked && <Check size={12} strokeWidth={3} />}
                     </span>
-                  </div>
-                  <span className="mini-check-hint">{item.hint}</span>
+                    <div className="mini-check-copy">
+                      <div className="mini-check-top-line">
+                        <strong>{item.title}</strong>
+                        <span
+                          className="mini-pillar-tag"
+                          style={{
+                            color: item.pillarColor,
+                            borderColor: `${item.pillarColor}33`,
+                          }}
+                        >
+                          {item.pillarLabel}
+                        </span>
+                      </div>
+                      <span className="mini-check-hint">{item.hint}</span>
+                    </div>
+                  </label>
+
+                  {isChecked && (
+                    <div className="mini-reason-wrap">
+                      <label htmlFor={reasonId} className="mini-reason-label">
+                        ما دليلك أو تبريرك لاختيار هذه النقطة؟
+                      </label>
+                      <textarea
+                        id={reasonId}
+                        className="textarea-clean mini-reason-input"
+                        rows={2}
+                        maxLength={300}
+                        value={reasons[item.id] || ''}
+                        onChange={(e) => handleReasonChange(item.id, e.target.value)}
+                        placeholder={item.placeholder}
+                      />
+
+                      {review && verdictMeta && (
+                        <div
+                          className={`mini-ai-review ${verdictMeta.className}`}
+                          role="status"
+                          aria-live="polite"
+                        >
+                          <div className="mini-ai-review-head">
+                            {review.verdict === 'valid' && (
+                              <CheckCircle2 size={15} aria-hidden="true" />
+                            )}
+                            {review.verdict === 'needs_proof' && (
+                              <AlertTriangle size={15} aria-hidden="true" />
+                            )}
+                            {review.verdict === 'invalid' && (
+                              <XCircle size={15} aria-hidden="true" />
+                            )}
+                            <strong>{verdictMeta.label}</strong>
+                          </div>
+                          <p>{review.feedback}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </label>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          {aiError && (
+            <div className="login-error" role="alert">
+              <ShieldAlert size={16} aria-hidden="true" />
+              <span>{aiError}</span>
+            </div>
+          )}
+
+          <div className="mini-analyze-bar">
+            <button
+              type="button"
+              className="btn-primary mini-analyze-btn"
+              disabled={selected.length === 0 || analyzing}
+              onClick={handleAnalyzeReasons}
+            >
+              {analyzing ? (
+                <>
+                  <Loader2 size={16} className="spin" aria-hidden="true" />
+                  <span>جارٍ قراءة وتفسير تبريرك...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles size={16} aria-hidden="true" />
+                  <span>
+                    {hasAiReview
+                      ? 'إعادة مراجعة التبرير بالذكاء الاصطناعي'
+                      : 'مراجعة التبرير بالذكاء الاصطناعي'}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <aside className="mini-check-result" aria-live="polite">
           <div className="mini-result-top">
             <span className="mini-result-count" dir="ltr">
-              {selected.length} / 6
+              {selected.length} / 3
             </span>
-            {selected.length > 0 && (
+            {(selected.length > 0 || projectIdea.trim().length > 0) && (
               <button
                 type="button"
                 className="mini-reset-btn"
-                onClick={() => setSelected([])}
+                onClick={handleReset}
               >
-                <RotateCcw size={13} aria-hidden="true" />
+                <RotateCcw size={14} aria-hidden="true" />
                 <span>إعادة</span>
               </button>
             )}
@@ -302,15 +517,24 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
             </div>
           </div>
 
-          <p className={`mini-insight-box ${result.tone}`}>{result.insight}</p>
+          <div className={`mini-insight-box ${result.tone}`}>
+            {hasAiReview && (
+              <span className="mini-insight-ai-tag">
+                <Sparkles size={12} aria-hidden="true" />
+                خلاصة الذكاء الاصطناعي
+              </span>
+            )}
+            <p>{result.insight}</p>
+          </div>
 
           <button
             type="button"
-            className="btn-primary mini-cta-btn"
+            className="btn-outline mini-cta-btn"
             onClick={() => {
               trackEvent('mini_check_complete', {
                 checked_count: selected.length,
                 score: result.score,
+                ai_reviewed: hasAiReview,
               });
               if (isSubscribed) {
                 onGoToProjects();
@@ -319,16 +543,15 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
               }
             }}
           >
-            <Sparkles size={15} aria-hidden="true" />
             <span>
               {isSubscribed
                 ? 'انتقل إلى مشاريعك للفحص الكامل'
-                : 'أكمل الـ 30 نقطة وتدقيق الذكاء الاصطناعي'}
+                : 'أكمل الـ 27 نقطة المتبقية في النسخة الكاملة'}
             </span>
             <ArrowLeft size={15} aria-hidden="true" />
           </button>
           <span className="mini-honest-note">
-            هذا فحص مبدئي لـ 6 نقاط فقط — النسخة الكاملة تشمل 30 سؤالاً، المخطط النجمي، والقصة المتوقعة.
+            هذه تجربة سريعة لـ 3 نقاط فقط — النسخة الكاملة تشمل 30 سؤالاً، المخطط النجمي، والقصة المتوقعة.
           </span>
         </aside>
       </div>

@@ -29,6 +29,7 @@ export interface AttributionData {
 export type FunnelEventName =
   | 'page_view'
   | 'mini_check_interact'
+  | 'mini_check_ai_analyze'
   | 'mini_check_complete'
   | 'click_join_cta'
   | 'view_auth'

@@ -1187,6 +1187,193 @@ ${uncheckedListText || 'لا يوجد'}
   }
 });
 
+// ==================== PUBLIC FREE MINI-CHECK AI ENDPOINT (3 POINTS) ====================
+const MINI_CHECK_CATALOG = {
+  goals: {
+    id: 'goals',
+    title: 'هدف العميل واضح ومجرّب',
+    pillar: 'الطلب والعميل',
+    brief: 'النتيجة الفعلية التي يدفع العميل لأجلها محددة ومختبرة في السوق',
+  },
+  price: {
+    id: 'price',
+    title: 'التسعير والهامش مدروسان',
+    pillar: 'الربحية والمالية',
+    brief: 'سعر يحقق هامش ربح صحياً دون الاعتماد على خصومات متكررة',
+  },
+  retention: {
+    id: 'retention',
+    title: 'خطة احتفاظ وعودة للعميل',
+    pillar: 'الاستدامة والنمو',
+    brief: 'تجربة ما بعد البيع تعيد العميل للشراء دون الاعتماد على الإعلانات فقط',
+  },
+};
+const MINI_AI_DAILY_LIMIT_PER_IP = 8;
+const MINI_AI_COOLDOWN_MS = 8000;
+const miniAiLastCallByIp = new Map();
+const miniAiDailyCountByIp = new Map();
+
+app.post('/api/mini-analyze', async (req, res) => {
+  if (!GEMINI_API_KEY) {
+    return res.status(400).json({
+      error: 'خدمة الذكاء الاصطناعي غير مفعّلة على الخادم حالياً.',
+    });
+  }
+
+  const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+  const seen = new Set();
+  const selectedItems = [];
+  for (const item of rawItems) {
+    const id = typeof item?.id === 'string' ? item.id.trim() : '';
+    if (!Object.prototype.hasOwnProperty.call(MINI_CHECK_CATALOG, id) || seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    const catalogItem = MINI_CHECK_CATALOG[id];
+    const reason = typeof item?.reason === 'string' ? item.reason.trim().slice(0, 300) : '';
+    selectedItems.push({ ...catalogItem, reason });
+    if (selectedItems.length >= 3) break;
+  }
+
+  if (selectedItems.length === 0) {
+    return res.status(400).json({
+      error: 'اختر نقطة واحدة على الأقل من النقاط الثلاث قبل تشغيل التحليل.',
+    });
+  }
+
+  const safeProjectIdea =
+    typeof req.body?.projectIdea === 'string' ? req.body.projectIdea.trim().slice(0, 250) : '';
+
+  // Allow owner to test freely; rate-limit public visitors per IP to protect API tokens
+  let isOwner = false;
+  try {
+    const sessionUser = await resolveSessionUser(req);
+    if (sessionUser?.email && OWNER_EMAILS.includes(sessionUser.email.toLowerCase())) {
+      isOwner = true;
+    }
+  } catch {
+    // ignore session errors on public endpoint
+  }
+
+  const clientIp = String(req.ip || req.socket?.remoteAddress || 'unknown').trim().slice(0, 80);
+  const todayKey = `${clientIp}::${new Date().toISOString().slice(0, 10)}`;
+
+  if (!isOwner) {
+    const usedToday = Number(miniAiDailyCountByIp.get(todayKey) || 0);
+    if (usedToday >= MINI_AI_DAILY_LIMIT_PER_IP) {
+      return res.status(429).json({
+        error:
+          'وصلت للحد اليومي للتجربة المجانية. يمكنك الاشتراك الآن للحصول على الفحص الكامل للـ 30 سؤالاً.',
+      });
+    }
+
+    const lastAt = miniAiLastCallByIp.get(clientIp) || 0;
+    const elapsed = Date.now() - lastAt;
+    if (elapsed < MINI_AI_COOLDOWN_MS) {
+      const waitSec = Math.ceil((MINI_AI_COOLDOWN_MS - elapsed) / 1000);
+      return res.status(429).json({
+        error: `انتظر ${waitSec} ثوانٍ قبل إعادة التحليل.`,
+      });
+    }
+    miniAiLastCallByIp.set(clientIp, Date.now());
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+
+    const systemInstruction = `أنت مستشار استراتيجية أعمال في منصة «ميزان» تراجع تجربة مجانية سريعة من 3 نقاط فقط.
+أسلوبك : عربي واضح وبسيط (مستوى قراءة سهل)، هادئ، صادق ومباشر بدون مبالغة أو مجاملة أو كلام إنشائي طويل.
+
+مهمتك :
+1. مراجعة تبرير المستخدم لكل نقطة اختارها من النقاط المحددة والحكم عليها بدقة :
+   - "valid" : التبرير واضح ويستند إلى دليل ملموس (أرقام، تجارب فعلية مع عملاء، هامش محسوب، أو آلية عملية حقيقية).
+   - "needs_proof" : الفكرة مقبولة مبدئياً لكنها ما زالت عامة أو بدون دليل رقمي أو عملي كافٍ، أو لم يكتب المستخدم تبريراً بعد.
+   - "invalid" : التبرير غير صحيح استراتيجياً أو سطحي أو يناقض معنى النقطة (مثل : "الكل يحب المنتج" أو "سعرنا أرخص وخلاص").
+2. لكل نقطة، اكتب تعليقاً قصيراً (جملة واحدة إلى جملتين فقط) يفسّر سبب الحكم مباشرة بناءً على كلام المستخدم، ويوضح ما ينقصه إن وجد.
+3. اكتب خلاصة قصيرة جداً (جملة واحدة أو جملتين) تلخّص وضع النقاط الثلاث المختارة بهدوء وصدق.`;
+
+    const itemsText = selectedItems
+      .map(
+        (item) =>
+          `- [${item.id}] ${item.title} (${item.pillar}) : ${item.brief}\n  تبرير المستخدم : ${item.reason ? `"${item.reason}"` : '(لم يكتب تبريراً بعد)'}`
+      )
+      .join('\n');
+
+    const userPrompt = `${safeProjectIdea ? `فكرة المشروع : ${safeProjectIdea}\n\n` : ''}النقاط المختارة في التجربة السريعة :
+${itemsText}
+
+قيّم كل نقطة من النقاط المذكورة أعلاه فقط (بنفس id بالضبط) واكتب تفسيرك لكل تبرير ثم الخلاصة.`;
+
+    const responseSchema = {
+      type: 'object',
+      properties: {
+        reviews: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', enum: ['goals', 'price', 'retention'] },
+              verdict: { type: 'string', enum: ['valid', 'needs_proof', 'invalid'] },
+              feedback: { type: 'string' },
+            },
+            required: ['id', 'verdict', 'feedback'],
+          },
+        },
+        summary: { type: 'string' },
+      },
+      required: ['reviews', 'summary'],
+    };
+
+    const interaction = await createInteractionWithFallback(ai, (model) => ({
+      model,
+      system_instruction: systemInstruction,
+      input: userPrompt,
+      store: false,
+      generation_config: {
+        max_output_tokens: 900,
+      },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: responseSchema,
+      },
+    }));
+
+    const rawText = interaction.output_text;
+    if (!rawText) {
+      throw new Error('لم يرجع النموذج نتيجة نصية.');
+    }
+
+    const parsed = JSON.parse(rawText);
+    let remainingToday = null;
+    if (!isOwner) {
+      if (miniAiDailyCountByIp.size > 2000) {
+        const currentDay = new Date().toISOString().slice(0, 10);
+        for (const key of miniAiDailyCountByIp.keys()) {
+          if (!key.endsWith(`::${currentDay}`)) miniAiDailyCountByIp.delete(key);
+        }
+      }
+      const nextCount = Number(miniAiDailyCountByIp.get(todayKey) || 0) + 1;
+      miniAiDailyCountByIp.set(todayKey, nextCount);
+      remainingToday = Math.max(0, MINI_AI_DAILY_LIMIT_PER_IP - nextCount);
+    }
+
+    return res.json({
+      reviews: Array.isArray(parsed?.reviews) ? parsed.reviews : [],
+      summary: typeof parsed?.summary === 'string' ? parsed.summary : '',
+      remainingToday,
+    });
+  } catch (err) {
+    if (!isOwner) {
+      miniAiLastCallByIp.delete(clientIp);
+    }
+    console.error('[ai] mini-analyze error:', err);
+    return res.status(500).json({
+      error: 'تعذر تحليل التبرير حالياً. حاول مرة أخرى بعد لحظات.',
+    });
+  }
+});
+
 // ==================== TOOL FEEDBACK ENDPOINT ====================
 app.post('/api/feedback', requireSubscribed, async (req, res) => {
   const rating =
@@ -1324,6 +1511,7 @@ app.post('/api/contact', async (req, res) => {
 const ALLOWED_MARKETING_EVENTS = new Set([
   'page_view',
   'mini_check_interact',
+  'mini_check_ai_analyze',
   'mini_check_complete',
   'click_join_cta',
   'view_auth',
