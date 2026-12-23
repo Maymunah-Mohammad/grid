@@ -272,7 +272,7 @@ export function analyzeProject(project: Project): ProjectAnalysis {
   if (checked.size === 0) {
     storyTitle = `لم تختر أياً من الـ 30 نقطة بعد`;
     storyParagraphs.push(
-      `اختر النقاط المتحققة حالياً في مشروع «${name}» حتى أرسم لك المخطط النجمي والميزان وأكتب لك القصة المتوقعة لمسار المشروع وما يجب تجنّبه الآن.`
+      `اختر النقاط المتحققة حالياً في مشروع «${name}» لقياس توازنه وكتابة القصة المتوقعة لمسار المشروع وما يجب تجنّبه الآن.`
     );
   } else {
     // Paragraph 1: Desirability & Market Traction

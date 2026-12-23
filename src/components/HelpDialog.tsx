@@ -55,7 +55,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ onClose, onContact }) =>
             <strong>حدّد النقاط الـ 30 بصدق :</strong> ضع ✓ فقط على النقاط المتحققة فعلياً، واكتب سطراً واحداً عن الدليل أو السبب.
           </li>
           <li>
-            <strong>اقرأ النجمة والميزان والقصة :</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويرسم توازن مشروعك عبر محاور <span className="brand-wordmark">ميزان</span> العشرة، ويوضح ما يجب تجنّبه الآن.
+            <strong>اقرأ التقييم والقصة :</strong> يراجع الذكاء الاصطناعي صحة كل Check، ويوضح توازن مشروعك عبر محاور <span className="brand-wordmark">ميزان</span> العشرة وما يجب تجنّبه الآن.
           </li>
         </ol>
 

@@ -295,7 +295,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               </span>
               <button type="button" className="btn-primary" onClick={handleFinish}>
                 {aiReady && checkedItems.length > 0 && <Sparkles size={15} />}
-                عرض النجمة والميزان والقصة
+                عرض التقييم والقصة المتوقعة
                 <ArrowLeft size={16} />
               </button>
             </div>

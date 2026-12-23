@@ -551,7 +551,7 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
             <ArrowLeft size={15} aria-hidden="true" />
           </button>
           <span className="mini-honest-note">
-            هذه تجربة سريعة لـ 3 نقاط فقط — النسخة الكاملة تشمل 30 سؤالاً، المخطط النجمي، والقصة المتوقعة.
+            هذه تجربة سريعة لـ 3 نقاط فقط — النسخة الكاملة تشمل 30 سؤالاً، تدقيق مبرّراتك، والقصة المتوقعة.
           </span>
         </aside>
       </div>

@@ -177,7 +177,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
           <BalanceGauge analysis={analysis} size="full" />
           {invalidCount > 0 && (
             <p className="invalid-excluded-note">
-              تم استبعاد {invalidCount} Check غير صحيح من الميزان والنجمة حتى تتضح الصورة الحقيقية.
+              تم استبعاد {invalidCount} Check غير صحيح من التقييم حتى تتضح الصورة الحقيقية.
             </p>
           )}
         </section>
@@ -320,7 +320,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
         <section className="clean-card next-card">
           <h3 className="card-heading">الخطوات التالية الصح (Checks سريعة)</h3>
           <p className="card-sub">
-            ضع ✓ على أي خطوة أنجزتها الآن لتتحدث النجمة والميزان تلقائياً.
+            ضع ✓ على أي خطوة أنجزتها الآن ليتحدث التقييم والميزان تلقائياً.
           </p>
 
           {analysis.nextSteps.length === 0 ? (

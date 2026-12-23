@@ -66,7 +66,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
       <div className="empty-state-card">
         <h1 className="page-title">لا توجد مشاريع بعد</h1>
         <p>
-          ابدأ بإنشاء أول مشروع وحدّد نقاط <span className="brand-wordmark">ميزان</span> الـ 30 لترى المخطط النجمي والميزان والقصة المتوقعة.
+          ابدأ بإنشاء أول مشروع وحدّد نقاط <span className="brand-wordmark">ميزان</span> الـ 30 لترى تقييم التوازن والقصة المتوقعة وما يجب تجنّبه.
         </p>
         <div className="empty-actions">
           <button type="button" className="btn-primary" onClick={onCreateNew}>
