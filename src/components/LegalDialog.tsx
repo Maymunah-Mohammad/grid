@@ -151,7 +151,7 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
               <section className="legal-section">
                 <h3>1. ما هو «<span className="brand-wordmark">ميزان</span>»؟</h3>
                 <p>
-                  «<span className="brand-wordmark">ميزان</span>» أداة رقمية تساعدك على فحص توازن قرارات مشروعك عبر 30 سؤالاً. طوّرت المنصة وتديرها <strong>ميمونة الدغيثر</strong> في المملكة العربية السعودية.
+                  «<span className="brand-wordmark">ميزان</span>» أداة رقمية تساعدك على فحص توازن قرارات مشروعك عبر 30 سؤالاً. تتبع المنصة لـ <strong>مدارات القيمة</strong> (سجل تجاري : <span dir="ltr">7053980277</span>) في المملكة العربية السعودية.
                 </p>
               </section>
 
@@ -182,7 +182,7 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
               <section className="legal-section">
                 <h3>5. التواصل والنظام المعمول به</h3>
                 <p>
-                  يُدار موقع «<span className="brand-wordmark">ميزان</span>» بواسطة <strong>ميمونة الدغيثر</strong> في المملكة العربية السعودية، وتخضع هذه الشروط والأحكام للأنظمة المعمول بها في المملكة. للتواصل أو الدعم، استخدم قسم «التواصل معنا» في الموقع أو حساب لينكدإن في التذييل.
+                  يُدار موقع «<span className="brand-wordmark">ميزان</span>» بواسطة <strong>مدارات القيمة</strong> (سجل تجاري : <span dir="ltr">7053980277</span>) في المملكة العربية السعودية، وتخضع هذه الشروط والأحكام للأنظمة المعمول بها في المملكة. للتواصل أو الدعم، استخدم قسم «التواصل معنا» في الموقع أو حساب لينكدإن في التذييل.
                 </p>
               </section>
             </>
