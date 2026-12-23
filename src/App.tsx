@@ -18,8 +18,7 @@ import {
 } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { ConfirmDialog } from './components/ConfirmDialog';
-import { ContactDialog } from './components/ContactDialog';
-import { HelpDialog } from './components/HelpDialog';
+import { HelpCenterView } from './components/HelpCenterView';
 import { HomeLandingView } from './components/HomeLandingView';
 import { LegalDialog, type LegalTab } from './components/LegalDialog';
 import { PaymentBadges } from './components/PaymentBadges';
@@ -56,6 +55,7 @@ type ViewMode =
   | { type: 'projects' }
   | { type: 'new'; editingId?: string }
   | { type: 'details'; projectId: string }
+  | { type: 'help' }
   | { type: 'admin' };
 
 interface ToastState {
@@ -244,10 +244,8 @@ export const App: React.FC = () => {
     decodeProjectsFromHash()
   );
 
-  // Jakob Usability safeguards: confirmation dialog, help dialog, live status toast with Undo
+  // Jakob Usability safeguards: confirmation dialog, legal dialog, live status toast with Undo
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [contactOpen, setContactOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -916,12 +914,15 @@ export const App: React.FC = () => {
 
                     <button
                       type="button"
-                      className="btn-icon-subtle nav-help-btn"
-                      onClick={() => setHelpOpen(true)}
-                      title="كيف تستخدم التطبيق؟"
-                      aria-label="مساعدة — كيف تستخدم ميزان"
+                      className={`nav-tab ${view.type === 'help' ? 'active' : ''}`}
+                      aria-current={view.type === 'help' ? 'page' : undefined}
+                      onClick={() => {
+                        setView({ type: 'help' });
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
                     >
-                      <HelpCircle size={17} aria-hidden="true" />
+                      <HelpCircle size={16} aria-hidden="true" />
+                      <span>مركز المساعدة</span>
                     </button>
 
                     <button
@@ -936,7 +937,7 @@ export const App: React.FC = () => {
                   </>
                 )}
 
-                {/* LOGGED IN BUT NOT PAID YET: Plans + Logout */}
+                {/* LOGGED IN BUT NOT PAID YET: Plans + Help Center + Logout */}
                 {!isSubscribed && (
                   <>
                     <button
@@ -947,6 +948,19 @@ export const App: React.FC = () => {
                     >
                       <CreditCard size={16} aria-hidden="true" />
                       <span>الباقات والدفع</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`nav-tab ${view.type === 'help' ? 'active' : ''}`}
+                      aria-current={view.type === 'help' ? 'page' : undefined}
+                      onClick={() => {
+                        setView({ type: 'help' });
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    >
+                      <HelpCircle size={16} aria-hidden="true" />
+                      <span>مركز المساعدة</span>
                     </button>
 
                     <button
@@ -1105,28 +1119,43 @@ export const App: React.FC = () => {
                     )}
                     <button
                       type="button"
-                      className="mobile-nav-item"
+                      className={`mobile-nav-item ${view.type === 'help' ? 'active' : ''}`}
                       onClick={() => {
                         setMobileMenuOpen(false);
-                        setHelpOpen(true);
+                        setView({ type: 'help' });
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
                     >
                       <HelpCircle size={16} aria-hidden="true" />
-                      <span>كيف تستخدم ميزان؟</span>
+                      <span>مركز المساعدة</span>
                     </button>
                   </>
                 ) : (
-                  <button
-                    type="button"
-                    className={`mobile-nav-item ${view.type === 'plans' ? 'active' : ''}`}
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      setView({ type: 'plans', preferredPlan });
-                    }}
-                  >
-                    <CreditCard size={16} aria-hidden="true" />
-                    <span>الباقات والدفع</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className={`mobile-nav-item ${view.type === 'plans' ? 'active' : ''}`}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setView({ type: 'plans', preferredPlan });
+                      }}
+                    >
+                      <CreditCard size={16} aria-hidden="true" />
+                      <span>الباقات والدفع</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`mobile-nav-item ${view.type === 'help' ? 'active' : ''}`}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setView({ type: 'help' });
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    >
+                      <HelpCircle size={16} aria-hidden="true" />
+                      <span>مركز المساعدة</span>
+                    </button>
+                  </>
                 )}
                 <button
                   type="button"
@@ -1234,6 +1263,8 @@ export const App: React.FC = () => {
             }
           />
         )}
+        {view.type === 'help' && user && <HelpCenterView user={user} />}
+
         {view.type === 'admin' && user?.isOwner && <AdminDashboardView />}
       </main>
 
@@ -1326,23 +1357,6 @@ export const App: React.FC = () => {
           onConfirm={confirmDeleteProject}
           onCancel={() => setProjectToDelete(null)}
         />
-      )}
-
-      {helpOpen && (
-        <HelpDialog
-          onClose={() => setHelpOpen(false)}
-          onContact={() => {
-            if (user) {
-              setContactOpen(true);
-            } else {
-              navigateToHomeSection('contact');
-            }
-          }}
-        />
-      )}
-
-      {contactOpen && user && (
-        <ContactDialog user={user} onClose={() => setContactOpen(false)} />
       )}
 
       {legalTab && (

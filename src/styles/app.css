@@ -4748,6 +4748,111 @@ textarea {
   }
 }
 
+/* ==================== IN-APP HELP CENTER ==================== */
+.help-center-page {
+  display: flex;
+  flex-direction: column;
+  gap: 2.2rem;
+  max-width: 880px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.help-center-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.65rem;
+}
+
+.help-center-jumps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
+.help-jump-btn {
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.help-center-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  scroll-margin-top: 84px;
+}
+
+.help-section-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: center;
+}
+
+.help-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.help-step-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.help-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--navy-soft);
+  color: var(--navy);
+  font-size: 0.85rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.help-step-card h3 {
+  margin: 0;
+  font-size: 0.93rem;
+  color: var(--ink);
+}
+
+.help-step-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  line-height: 1.65;
+}
+
+@media (max-width: 760px) {
+  .help-center-page {
+    gap: 1.5rem;
+  }
+
+  .help-steps-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .help-step-card {
+    padding: 0.9rem;
+  }
+}
+
 /* ==================== OWNER ADMIN DASHBOARD ==================== */
 .admin-page {
   display: flex;
