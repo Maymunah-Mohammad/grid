@@ -4,7 +4,6 @@ import {
   FileText,
   FolderKanban,
   HelpCircle,
-  Home,
   LayoutDashboard,
   Loader2,
   Lock,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { ContactDialog } from './components/ContactDialog';
 import { HelpDialog } from './components/HelpDialog';
 import { HomeLandingView } from './components/HomeLandingView';
 import { LegalDialog, type LegalTab } from './components/LegalDialog';
@@ -247,6 +247,7 @@ export const App: React.FC = () => {
   // Jakob Usability safeguards: confirmation dialog, help dialog, live status toast with Undo
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -748,9 +749,23 @@ export const App: React.FC = () => {
             className="nav-brand"
             onClick={() => {
               setMobileMenuOpen(false);
-              navigateToHomeSection('top');
+              if (!user) {
+                navigateToHomeSection('top');
+              } else if (isSubscribed) {
+                setView({ type: 'projects' });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              } else {
+                setView({ type: 'plans', preferredPlan });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
             }}
-            aria-label="العودة إلى الرئيسية — ميزان"
+            aria-label={
+              !user
+                ? 'العودة إلى الرئيسية — ميزان'
+                : isSubscribed
+                  ? 'العودة إلى المشاريع — ميزان'
+                  : 'الباقات والدفع — ميزان'
+            }
           >
             <span className="nav-logo-wrap" aria-hidden="true">
               <img src="/mizan-mark.png" alt="" className="nav-logo-img" />
@@ -846,18 +861,7 @@ export const App: React.FC = () => {
           ) : (
             <>
               <nav className="nav-links desktop-only-nav" aria-label="التنقل الرئيسي">
-                {/* Home link is always visible */}
-                <button
-                  type="button"
-                  className={`nav-tab ${view.type === 'home' ? 'active' : ''}`}
-                  aria-current={view.type === 'home' ? 'page' : undefined}
-                  onClick={() => navigateToHomeSection('top')}
-                >
-                  <Home size={16} aria-hidden="true" />
-                  <span>الرئيسية</span>
-                </button>
-
-                {/* SUBSCRIBED MEMBER NAV: Projects + New Project + Help + Logout */}
+                {/* SUBSCRIBED MEMBER NAV: Projects + New Project + Admin (owner) + Help + Logout */}
                 {isSubscribed && (
                   <>
                     <button
@@ -1047,17 +1051,6 @@ export const App: React.FC = () => {
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  className={`mobile-nav-item ${view.type === 'home' ? 'active' : ''}`}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    navigateToHomeSection('top');
-                  }}
-                >
-                  <Home size={16} aria-hidden="true" />
-                  <span>الرئيسية</span>
-                </button>
                 {isSubscribed ? (
                   <>
                     <button
@@ -1153,7 +1146,7 @@ export const App: React.FC = () => {
       </header>
 
       <main id="main-content" tabIndex={-1} className="page-container">
-        {view.type === 'home' && (
+        {view.type === 'home' && !user && (
           <HomeLandingView
             user={user}
             onJoinClick={handleJoinClick}
@@ -1338,8 +1331,18 @@ export const App: React.FC = () => {
       {helpOpen && (
         <HelpDialog
           onClose={() => setHelpOpen(false)}
-          onContact={() => navigateToHomeSection('contact')}
+          onContact={() => {
+            if (user) {
+              setContactOpen(true);
+            } else {
+              navigateToHomeSection('contact');
+            }
+          }}
         />
+      )}
+
+      {contactOpen && user && (
+        <ContactDialog user={user} onClose={() => setContactOpen(false)} />
       )}
 
       {legalTab && (
