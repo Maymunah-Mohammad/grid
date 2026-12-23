@@ -595,6 +595,45 @@ app.post('/api/auth/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
+// Permanently delete the authenticated user's own account and all projects
+app.delete('/api/auth/account', requireAuth, async (req, res) => {
+  const email = req.user.email.toLowerCase();
+  try {
+    if (dbReady && pool) {
+      await pool.query('DELETE FROM grid_projects WHERE owner_email = $1', [email]);
+      await pool.query('DELETE FROM grid_ai_usage WHERE user_email = $1', [email]);
+      await pool.query('DELETE FROM grid_users WHERE email = $1', [email]);
+    } else {
+      const users = readLocalUsers();
+      if (users[email]) {
+        delete users[email];
+        writeLocalUsers(users);
+      }
+      const usage = readLocalAiUsage();
+      let usageChanged = false;
+      for (const key of Object.keys(usage)) {
+        if (key.startsWith(`${email}::`)) {
+          delete usage[key];
+          usageChanged = true;
+        }
+      }
+      if (usageChanged) writeLocalAiUsage(usage);
+    }
+
+    aiLastCallAt.delete(email);
+    res.clearCookie(COOKIE_NAME, {
+      httpOnly: true,
+      secure: IS_PROD,
+      sameSite: 'lax',
+      path: '/',
+    });
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('[auth] delete account error:', err);
+    return res.status(500).json({ error: 'تعذر حذف الحساب حالياً. حاول مرة أخرى.' });
+  }
+});
+
 // ==================== BILLING / SUBSCRIPTION ACTIVATION ====================
 function readLocalPayments() {
   try {

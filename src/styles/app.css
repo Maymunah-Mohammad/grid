@@ -4838,6 +4838,71 @@ textarea {
   line-height: 1.65;
 }
 
+.account-danger-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.account-danger-copy h2 {
+  margin: 0 0 0.3rem;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.account-danger-copy p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  line-height: 1.65;
+}
+
+.account-delete-trigger {
+  align-self: flex-start;
+  min-height: 44px;
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.32);
+}
+
+.account-delete-trigger:hover {
+  background: #fef2f2;
+  border-color: #b42318;
+  color: #912018;
+}
+
+.account-danger-confirm {
+  background: #fef2f2;
+  border: 1px solid rgba(180, 35, 24, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.account-danger-warn {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #912018;
+}
+
+.account-danger-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.account-danger-actions button {
+  min-height: 44px;
+}
+
 @media (max-width: 760px) {
   .help-center-page {
     gap: 1.5rem;

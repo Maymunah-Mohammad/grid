@@ -338,7 +338,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>ميزان التوازن + القصة المتوقعة وما يجب تجنّبه</span>
+                <span>القصة المتوقعة وما يجب تجنّبه</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
@@ -378,7 +378,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>كامل الـ 30 سؤالاً وميزان التوازن والقصة المتوقعة</span>
+                <span>كامل الـ 30 سؤالاً والقصة المتوقعة وما يجب تجنّبه</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />

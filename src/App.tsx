@@ -510,6 +510,23 @@ export const App: React.FC = () => {
     }, 40);
   };
 
+  const handleAccountDeleted = () => {
+    if (user?.email) {
+      try {
+        localStorage.removeItem(storageKeyForUser(user.email));
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setUser(null);
+    setAiQuota(null);
+    setProjects([]);
+    setActiveHomeSection('top');
+    setView({ type: 'home' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast({ message: 'تم حذف حسابك وجميع مشاريعك نهائياً.' });
+  };
+
   const handleLogout = async () => {
     setUser(null);
     setAiQuota(null);
@@ -1263,7 +1280,9 @@ export const App: React.FC = () => {
             }
           />
         )}
-        {view.type === 'help' && user && <HelpCenterView user={user} />}
+        {view.type === 'help' && user && (
+          <HelpCenterView user={user} onAccountDeleted={handleAccountDeleted} />
+        )}
 
         {view.type === 'admin' && user?.isOwner && <AdminDashboardView />}
       </main>

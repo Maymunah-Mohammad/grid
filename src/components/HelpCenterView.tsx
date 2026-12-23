@@ -7,16 +7,25 @@ import {
   Mail,
   Send,
   ShieldAlert,
+  Trash2,
 } from 'lucide-react';
 import { FAQ_ITEMS } from '../data/faq';
 import { trackEvent } from '../services/analytics';
-import { submitContactMessage, type AuthUser } from '../services/cloudApi';
+import {
+  deleteMyAccount,
+  submitContactMessage,
+  type AuthUser,
+} from '../services/cloudApi';
 
 interface HelpCenterViewProps {
   user: AuthUser;
+  onAccountDeleted: () => void;
 }
 
-export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ user }) => {
+export const HelpCenterView: React.FC<HelpCenterViewProps> = ({
+  user,
+  onAccountDeleted,
+}) => {
   const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
   const [contactName, setContactName] = useState(user.name || '');
   const [contactEmail, setContactEmail] = useState(user.email || '');
@@ -24,6 +33,22 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ user }) => {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleDeleteAccount = async () => {
+    if (deletingAccount) return;
+    setDeleteError(null);
+    setDeletingAccount(true);
+    try {
+      await deleteMyAccount();
+      onAccountDeleted();
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'تعذر حذف الحساب حالياً.');
+      setDeletingAccount(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,6 +244,73 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ user }) => {
                 </button>
               </div>
             </form>
+          )}
+        </div>
+      </section>
+
+      {/* 4. Account Management & Permanent Deletion */}
+      <section className="help-center-section" aria-labelledby="help-account-heading">
+        <div className="account-danger-card">
+          <div className="account-danger-copy">
+            <h2 id="help-account-heading">إلغاء وحذف الحساب</h2>
+            <p>
+              يمكنك حذف حسابك (<span dir="ltr">{user.email}</span>) وجميع مشاريعك المحفوظة نهائياً في أي وقت. هذا الإجراء لا يمكن التراجع عنه، ولا يترتب عليه استرجاع لأي باقة مفعّلة مسبقاً.
+            </p>
+          </div>
+
+          {deleteError && (
+            <div className="login-error" role="alert">
+              <ShieldAlert size={16} aria-hidden="true" />
+              <span>{deleteError}</span>
+            </div>
+          )}
+
+          {confirmDelete ? (
+            <div className="account-danger-confirm" role="alert">
+              <p className="account-danger-warn">
+                هل أنت متأكد؟ سيتم حذف حسابك وجميع مشاريعك المحفوظة نهائياً فوراً.
+              </p>
+              <div className="account-danger-actions">
+                <button
+                  type="button"
+                  className="btn-danger"
+                  disabled={deletingAccount}
+                  onClick={() => void handleDeleteAccount()}
+                >
+                  {deletingAccount ? (
+                    <>
+                      <Loader2 size={15} className="spin" aria-hidden="true" />
+                      <span>جارٍ حذف الحساب...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={15} aria-hidden="true" />
+                      <span>نعم، احذف حسابي نهائياً</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  disabled={deletingAccount}
+                  onClick={() => {
+                    setConfirmDelete(false);
+                    setDeleteError(null);
+                  }}
+                >
+                  إلغاء
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="btn-outline account-delete-trigger"
+              onClick={() => setConfirmDelete(true)}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              <span>حذف الحساب نهائياً</span>
+            </button>
           )}
         </div>
       </section>

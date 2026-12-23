@@ -161,6 +161,17 @@ export async function logoutSession(): Promise<void> {
   }
 }
 
+export async function deleteMyAccount(): Promise<void> {
+  const res = await fetch('/api/auth/account', {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || 'تعذر حذف الحساب حالياً.');
+  }
+}
+
 export async function fetchCloudProjects(): Promise<{
   projects: Project[];
   cloudEnabled: boolean;
