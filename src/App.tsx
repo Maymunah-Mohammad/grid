@@ -20,6 +20,7 @@ import { ConfirmDialog } from './components/ConfirmDialog';
 import { HelpDialog } from './components/HelpDialog';
 import { HomeLandingView } from './components/HomeLandingView';
 import { LegalDialog, type LegalTab } from './components/LegalDialog';
+import { PaymentBadges } from './components/PaymentBadges';
 import { LoginScreen } from './components/LoginScreen';
 import { NewProjectWizard } from './components/NewProjectWizard';
 import { PlansCheckoutView } from './components/PlansCheckoutView';
@@ -1230,18 +1231,22 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          <div className="footer-badges" aria-label="الشعارات الوطنية والمبادرات">
-            <img
-              src="/saudi-made.png"
-              alt="شعار صنع في السعودية"
-              className="footer-badge-saudi"
-            />
-            <span className="footer-badges-divider" aria-hidden="true" />
-            <img
-              src="/ai-year-2026.svg"
-              alt="شعار عام الذكاء الاصطناعي 2026"
-              className="footer-badge-ai"
-            />
+          <div className="footer-trust-col">
+            <div className="footer-badges" aria-label="الشعارات الوطنية والمبادرات">
+              <img
+                src="/saudi-made.png"
+                alt="شعار صنع في السعودية"
+                className="footer-badge-saudi"
+              />
+              <span className="footer-badges-divider" aria-hidden="true" />
+              <img
+                src="/ai-year-2026.svg"
+                alt="شعار عام الذكاء الاصطناعي 2026"
+                className="footer-badge-ai"
+              />
+            </div>
+
+            <PaymentBadges />
           </div>
         </div>
 
