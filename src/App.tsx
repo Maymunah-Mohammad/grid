@@ -1223,7 +1223,7 @@ export const App: React.FC = () => {
               <span className="nav-brand-name footer-brand-name">ميزان</span>
             </div>
             <p className="footer-tagline">
-              أداة تشخيص وتوازن المشاريع التجارية — صُمّمت وطُوّرت في المملكة العربية السعودية.
+              أداة تشخيص وتوازن المشاريع التجارية
             </p>
             <div className="footer-privacy-pill">
               <Lock size={14} aria-hidden="true" />
