@@ -1251,8 +1251,6 @@ export const App: React.FC = () => {
         <div className="site-footer-bottom">
           <div className="site-footer-bottom-inner">
             <div className="footer-founder-group">
-              <span className="brand-wordmark footer-credit-brand">ميزان</span>
-              <span className="footer-legal-dot" aria-hidden="true">·</span>
               <span className="footer-founder-credit">
                 تطوير <strong className="footer-entity-name">مؤسسة مدارات القيمة</strong>
               </span>
