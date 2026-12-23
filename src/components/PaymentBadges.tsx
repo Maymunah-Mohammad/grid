@@ -33,6 +33,40 @@ export const PaymentBadges: React.FC = () => {
           </svg>
         </span>
 
+        {/* Samsung Pay */}
+        <span className="payment-badge-pill" title="Samsung Pay">
+          <svg
+            width="76"
+            height="18"
+            viewBox="0 0 96 24"
+            fill="none"
+            role="img"
+            aria-label="Samsung Pay"
+          >
+            <text
+              x="2"
+              y="16.5"
+              fill="#1428A0"
+              fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
+              fontWeight="800"
+              fontSize="11.5"
+              letterSpacing="0.4"
+            >
+              SAMSUNG
+            </text>
+            <text
+              x="71"
+              y="16.5"
+              fill="#161a22"
+              fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
+              fontWeight="600"
+              fontSize="12"
+            >
+              Pay
+            </text>
+          </svg>
+        </span>
+
         {/* mada */}
         <span className="payment-badge-pill" title="مدى (mada)">
           <svg
