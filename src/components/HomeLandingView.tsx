@@ -219,7 +219,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
           <h2 id="features-heading">
             ليش «<span className="brand-wordmark">ميزان</span>» يفرق معك في قرارات المشروع؟
           </h2>
-          <p>مصمّم بهدوء ووضوح لروّاد ورائدات الأعمال بدون تعقيد أكاديمي أو تشتّت.</p>
+          <p>مصمّم لروّاد ورائدات الأعمال لإعداد دراسة استراتيجية متوازنة للمشاريع وكشف الثغرات قبل التنفيذ.</p>
         </div>
 
         <div className="features-grid">
