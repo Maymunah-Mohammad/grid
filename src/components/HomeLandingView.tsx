@@ -194,7 +194,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             </button>
           )}
           <a href="#try-mini" className="btn-outline btn-lg landing-anchor-btn">
-            جرّب الفحص السريع مجاناً
+            تجربة مجانية
           </a>
         </div>
 

@@ -773,7 +773,7 @@ export const App: React.FC = () => {
                   className={`nav-tab ${view.type === 'home' && activeHomeSection === 'try-mini' ? 'active' : ''}`}
                   onClick={() => navigateToHomeSection('try-mini')}
                 >
-                  <span>جرّب الفحص</span>
+                  <span>تجربة مجانية</span>
                 </button>
 
                 <button
@@ -984,7 +984,7 @@ export const App: React.FC = () => {
                     navigateToHomeSection('try-mini');
                   }}
                 >
-                  جرّب الفحص السريع
+                  تجربة مجانية
                 </button>
                 <button
                   type="button"
