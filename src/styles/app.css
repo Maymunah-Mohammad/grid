@@ -1,18 +1,60 @@
 @font-face {
-  font-family: 'YearOfArabicFonts';
-  src: url('/fonts/Year-of-arabic-fonts.otf') format('opentype');
-  font-weight: 100 900;
+  font-family: 'ThmanyahSerifDisplay';
+  src: url('../assets/fonts/thmanyahserifdisplay-Bold.woff2') format('woff2');
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
-  size-adjust: 175%;
+}
+
+@font-face {
+  font-family: 'ThmanyahSerifDisplay';
+  src: url('../assets/fonts/thmanyahserifdisplay-Black.woff2') format('woff2');
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ThmanyahSans';
+  src: url('../assets/fonts/thmanyahsans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ThmanyahSans';
+  src: url('../assets/fonts/thmanyahsans-Medium.woff2') format('woff2');
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ThmanyahSans';
+  src: url('../assets/fonts/thmanyahsans-Bold.woff2') format('woff2');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
 }
 
 .brand-wordmark {
-  font-family: 'YearOfArabicFonts', 'IBM Plex Sans Arabic', sans-serif;
-  font-weight: 700;
+  font-family: 'ThmanyahSerifDisplay', 'ThmanyahSans', sans-serif;
+  font-weight: 800;
   line-height: 1;
   position: relative;
   top: 0;
+}
+
+.landing-title,
+.page-title,
+.landing-section-head h2,
+.plan-name,
+.example-title,
+.modal-heading,
+.help-section-title,
+.auth-heading {
+  font-family: 'ThmanyahSerifDisplay', 'ThmanyahSans', sans-serif;
 }
 
 :root {
@@ -57,10 +99,17 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'ThmanyahSans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
 button,
@@ -117,13 +166,13 @@ textarea {
 }
 
 .nav-brand-name {
-  font-family: 'YearOfArabicFonts', 'IBM Plex Sans Arabic', sans-serif;
-  font-size: 1.65rem;
-  font-weight: 700;
+  font-family: 'ThmanyahSerifDisplay', 'ThmanyahSans', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 800;
   color: var(--navy);
   line-height: 1;
   position: relative;
-  top: -0.54em;
+  top: 0;
 }
 
 .nav-links {
@@ -2999,7 +3048,7 @@ textarea {
 .moyasar-form-host .mysr-form-button {
   background-color: var(--navy) !important;
   border-radius: var(--radius-sm) !important;
-  font-family: 'IBM Plex Sans Arabic', sans-serif !important;
+  font-family: 'ThmanyahSans', 'IBM Plex Sans Arabic', sans-serif !important;
 }
 
 .moyasar-test-cards {
@@ -3426,19 +3475,19 @@ textarea {
 }
 
 .brand-lockup-name {
-  font-family: 'YearOfArabicFonts', 'IBM Plex Sans Arabic', sans-serif;
-  font-size: 2.6rem;
-  font-weight: 700;
+  font-family: 'ThmanyahSerifDisplay', 'ThmanyahSans', sans-serif;
+  font-size: 2.35rem;
+  font-weight: 800;
   color: var(--navy);
   line-height: 1.05;
-  margin-top: -0.55rem;
-  margin-bottom: 1.55rem;
+  margin-top: 0.15rem;
+  margin-bottom: 0.3rem;
 }
 
 .brand-lockup.compact .brand-lockup-name {
-  font-size: 2.15rem;
-  margin-top: -0.4rem;
-  margin-bottom: 1.2rem;
+  font-size: 1.95rem;
+  margin-top: 0.1rem;
+  margin-bottom: 0.25rem;
 }
 
 .brand-lockup-tag {
@@ -3484,8 +3533,8 @@ textarea {
 }
 
 .footer-brand-name {
-  font-size: 1.65rem;
-  top: -0.54em;
+  font-size: 1.55rem;
+  top: 0;
 }
 
 .footer-tagline {
@@ -3923,8 +3972,8 @@ textarea {
 
   .brand-lockup-name {
     font-size: 1.75rem;
-    margin-top: -0.35rem;
-    margin-bottom: 0.85rem;
+    margin-top: 0.05rem;
+    margin-bottom: 0.2rem;
   }
 
   .brand-lockup-tag {

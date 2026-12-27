@@ -11,3 +11,5 @@ server/.local-contacts.json
 server/.local-payments.json
 server/.local-ai-usage.json
 server/.local-marketing-events.json
+server/.local-session-secret
+Thmanyah-Font-Family/
