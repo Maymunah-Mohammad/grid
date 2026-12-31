@@ -14,7 +14,12 @@ export async function checkServerAiStatus(): Promise<boolean> {
 }
 
 interface RawAiResponse {
-  reviews: { id: string; verdict: 'valid' | 'needs_proof' | 'invalid'; feedback: string }[];
+  reviews: {
+    id: string;
+    verdict: 'valid' | 'needs_proof' | 'invalid';
+    feedback: string;
+    suggestions?: string[];
+  }[];
   storyTitle: string;
   storyParagraphs: string[];
   avoidList: { title: string; reason: string }[];
@@ -64,9 +69,16 @@ export async function runGeminiReview(
   const itemReviews: Partial<Record<GridItemId, AiItemReview>> = {};
   for (const r of data.reviews ?? []) {
     if (r.id in GRID_ITEMS) {
+      const suggestions = Array.isArray(r.suggestions)
+        ? r.suggestions
+            .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+            .map((s) => s.trim())
+            .slice(0, 3)
+        : [];
       itemReviews[r.id as GridItemId] = {
         verdict: r.verdict,
         feedback: r.feedback,
+        suggestions,
       };
     }
   }

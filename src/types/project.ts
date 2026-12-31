@@ -13,7 +13,8 @@ export type GridBoxId =
   | 'customer_base'
   | 'imitability'
   | 'adaptability'
-  | 'readiness';
+  | 'readiness'
+  | 'validation';
 
 export type GridItemId =
   // 1. Wants & Needs
@@ -55,11 +56,15 @@ export type GridItemId =
   // 10. Operations & Metrics (New Mizan Pillar)
   | 'team_execution'
   | 'tech_automation'
-  | 'metrics_kpis';
+  | 'metrics_kpis'
+  // 11. Validation & Feasibility Before Spending
+  | 'demand_validation'
+  | 'mvp_pilot'
+  | 'feasibility_breakeven';
 
 export interface GridItemDef {
   id: GridItemId;
-  number: number; // 1..30
+  number: number; // 1..33
   boxId: GridBoxId;
   titleAr: string;
   bookTerm: string;
@@ -68,7 +73,7 @@ export interface GridItemDef {
 
 export interface GridBoxDef {
   id: GridBoxId;
-  number: number; // 1..10
+  number: number; // 1..11
   row: GridRow;
   col: GridCol;
   titleAr: string;
@@ -82,6 +87,7 @@ export type CheckVerdict = 'valid' | 'needs_proof' | 'invalid';
 export interface AiItemReview {
   verdict: CheckVerdict;
   feedback: string;
+  suggestions?: string[];
 }
 
 export interface AiProjectReview {

@@ -139,7 +139,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
           التأكد من توازن قرارات المشروع قبل تنفيذها على أرض الواقع
         </h1>
         <p className="landing-sub">
-          «<span className="brand-wordmark">ميزان</span>» يفحص مشروعك عبر 30 سؤالاً استراتيجياً، ويراجع مبرّراتك بالذكاء الاصطناعي ليكشف توازن القرارات والفجوات وما يجب تجنّبه الآن.
+          «<span className="brand-wordmark">ميزان</span>» يفحص مشروعك عبر 33 سؤالاً استراتيجياً، ويراجع مبرّراتك بالذكاء الاصطناعي ليكشف توازن القرارات والفجوات وما يجب تجنّبه الآن.
         </p>
 
         <div className="landing-hero-actions">
@@ -195,9 +195,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             <span className="soft-icon navy" aria-hidden="true">
               <Compass size={19} />
             </span>
-            <h3>30 سؤالاً عبر 10 محاور</h3>
+            <h3>33 سؤالاً عبر 11 محوراً</h3>
             <p>
-              تغطي احتياجات العميل، المنافسة، المنتج، الإيرادات، القوى التفاوضية، التكاليف، قاعدة العملاء، الميزة، السيولة، والتشغيل والفريق.
+              تغطي التحقق والاختبار قبل الصرف، احتياجات العميل، المنافسة، المنتج، الإيرادات، القوى التفاوضية، التكاليف، قاعدة العملاء، الميزة، السيولة، والتشغيل والفريق.
             </p>
           </article>
 
@@ -255,7 +255,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                 مثال مشروع متوازن وقوي
               </span>
               <span className="checked-count-tag" dir="ltr">
-                {GOOD_DEMO_PROJECT.checkedItems.length}/30
+                {GOOD_DEMO_PROJECT.checkedItems.length}/33
               </span>
             </div>
 
@@ -283,7 +283,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                 مثال مشروع هشّ وغير متوازن
               </span>
               <span className="checked-count-tag" dir="ltr">
-                {BAD_DEMO_PROJECT.checkedItems.length}/30
+                {BAD_DEMO_PROJECT.checkedItems.length}/33
               </span>
             </div>
 
@@ -334,7 +334,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>الوصول الكامل للـ 30 سؤالاً</span>
+                <span>الوصول الكامل للـ 33 سؤالاً</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
@@ -378,7 +378,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>كامل الـ 30 سؤالاً والقصة المتوقعة وما يجب تجنّبه</span>
+                <span>كامل الـ 33 سؤالاً والقصة المتوقعة وما يجب تجنّبه</span>
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />

@@ -158,7 +158,10 @@ function injectInlineScript(id: string, code: string): void {
   document.head.appendChild(script);
 }
 
-export function initAnalytics(config?: MarketingConfig | null): void {
+export function initAnalytics(
+  config?: MarketingConfig | null,
+  options?: { allowSessionReplay?: boolean }
+): void {
   if (typeof window === 'undefined') return;
   captureAttribution();
   if (!config) return;
@@ -168,6 +171,7 @@ export function initAnalytics(config?: MarketingConfig | null): void {
   initializedScripts = true;
 
   const safeId = (val: string) => val.replace(/[^a-zA-Z0-9_-]/g, '');
+  const allowSessionReplay = options?.allowSessionReplay !== false;
 
   // 1. Google Analytics 4
   const ga4 = safeId(config.ga4Id || '');
@@ -179,8 +183,8 @@ export function initAnalytics(config?: MarketingConfig | null): void {
     );
   }
 
-  // 2. Microsoft Clarity
-  const clarity = safeId(config.clarityId || '');
+  // 2. Microsoft Clarity (public visitor landing pages only — never on private user project screens)
+  const clarity = allowSessionReplay ? safeId(config.clarityId || '') : '';
   if (clarity) {
     injectInlineScript(
       'mizan-clarity-init',

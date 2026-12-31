@@ -196,7 +196,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               إلغاء
             </button>
             <button type="button" className="btn-primary" onClick={handleNextStep}>
-              التالي: الـ 30 نقطة
+              التالي: الـ 33 نقطة
               <ArrowLeft size={16} aria-hidden="true" />
             </button>
           </div>
@@ -216,7 +216,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               </p>
             </div>
             <span className="counter-badge" dir="ltr" aria-live="polite">
-              {checkedItems.length} / 30
+              {checkedItems.length} / 33
             </span>
           </div>
 
@@ -291,7 +291,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
             </button>
             <div className="sticky-bar-right">
               <span className="sticky-count">
-                اخترت <strong>{checkedItems.length}</strong> من 30 نقطة
+                اخترت <strong>{checkedItems.length}</strong> من 33 نقطة
               </span>
               <button type="button" className="btn-primary" onClick={handleFinish}>
                 {aiReady && checkedItems.length > 0 && <Sparkles size={15} />}

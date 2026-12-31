@@ -18,6 +18,9 @@ interface StageSpec {
 const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
   idea: {
     essential: [
+      'demand_validation',
+      'mvp_pilot',
+      'feasibility_breakeven',
       'goals',
       'barriers',
       'proposition_product',
@@ -61,6 +64,7 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'cash_reserves',
       'agility_low_complexity',
       'metrics_kpis',
+      'feasibility_breakeven',
     ],
     helpful: [
       'values_beliefs',
@@ -71,6 +75,8 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'bp_customers',
       'competitive_advantage',
       'tech_automation',
+      'demand_validation',
+      'mvp_pilot',
     ],
     premature: ['capital_expenditure', 'legal_protection', 'lag_complexity', 'scalability'],
   },
@@ -105,6 +111,7 @@ const STAGE_SPECS: Record<ProjectStage, StageSpec> = {
       'scalability',
       'agility_low_complexity',
       'team_execution',
+      'feasibility_breakeven',
     ],
     premature: [],
   },
@@ -175,6 +182,9 @@ const QUICK_WHY: Partial<Record<GridItemId, string>> = {
   team_execution: 'لتوزيع الأدوار وتوثيق التشغيل دون اعتماد كامل على شخص واحد',
   tech_automation: 'لتسهيل الحجز والدفع الإلكتروني وإدارة الطلبات بسلاسة',
   metrics_kpis: 'لمتابعة الإيراد والإشغال ونقطة التعادل بأرقام حقيقية شهرياً',
+  demand_validation: 'للتأكد من استعداد العميل للدفع قبل الالتزام بمصاريف كبيرة',
+  mvp_pilot: 'لاختبار المنتج أو الخدمة بتجربة محدودة منخفضة التكلفة واكتشاف الأخطاء مبكراً',
+  feasibility_breakeven: 'لمعرفة رأس المال المطلوب وعدد المبيعات اللازم لتغطية التكاليف قبل التنفيذ',
 };
 
 function clamp(v: number, min: number, max: number): number {
@@ -205,7 +215,7 @@ export function analyzeProject(project: Project): ProjectAnalysis {
 
   // Pillar averages (Desirability / Profitability / Longevity)
   const desirabilityAvg = Math.round(
-    (boxScores.wants_needs + boxScores.rivalry + boxScores.offerings) / 3
+    (boxScores.wants_needs + boxScores.rivalry + boxScores.offerings + boxScores.validation) / 4
   );
   const profitabilityAvg = Math.round(
     (boxScores.revenues + boxScores.bargaining_power + boxScores.costs) / 3
@@ -270,7 +280,7 @@ export function analyzeProject(project: Project): ProjectAnalysis {
   let storyTitle = `السيناريو المتوقع لمشروع «${name}»`;
 
   if (checked.size === 0) {
-    storyTitle = `لم تختر أياً من الـ 30 نقطة بعد`;
+    storyTitle = `لم تختر أياً من الـ 33 نقطة بعد`;
     storyParagraphs.push(
       `اختر النقاط المتحققة حالياً في مشروع «${name}» لقياس توازنه وكتابة القصة المتوقعة لمسار المشروع وما يجب تجنّبه الآن.`
     );

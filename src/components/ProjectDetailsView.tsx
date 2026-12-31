@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Edit3,
+  Lightbulb,
   Loader2,
   ShieldAlert,
   Sparkles,
@@ -107,7 +108,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
             <h1 className="details-h1">{project.name}</h1>
             <span className="stage-pill">{STAGE_LABELS[project.stage].title}</span>
             <span className="checked-count-tag" dir="ltr">
-              {project.checkedItems.length}/30
+              {project.checkedItems.length}/33
             </span>
           </div>
           {project.idea && <p className="details-idea">{project.idea}</p>}
@@ -138,7 +139,7 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
           )}
           <button type="button" className="btn-outline" onClick={onEditChecklist}>
             <Edit3 size={15} aria-hidden="true" />
-            تعديل الـ 30 نقطة
+            تعديل الـ 33 نقطة
           </button>
           {aiQuota && !aiQuota.unlimited && aiQuota.limit !== null && (
             <span className="ai-quota-quiet" aria-live="polite">
@@ -275,18 +276,37 @@ export const ProjectDetailsView: React.FC<ProjectDetailsViewProps> = ({
                   )}
 
                   {review && (
-                    <div className="review-feedback-line">
-                      <p>{review.feedback}</p>
-                      {verdict === 'invalid' && (
-                        <button
-                          type="button"
-                          className="uncheck-invalid-btn"
-                          onClick={() => onToggleItem(id)}
-                        >
-                          إلغاء هذا الـ Check
-                        </button>
+                    <>
+                      <div className="review-feedback-line">
+                        <p>{review.feedback}</p>
+                        {verdict === 'invalid' && (
+                          <button
+                            type="button"
+                            className="uncheck-invalid-btn"
+                            onClick={() => onToggleItem(id)}
+                          >
+                            إلغاء هذا الـ Check
+                          </button>
+                        )}
+                      </div>
+
+                      {review.suggestions && review.suggestions.length > 0 && (
+                        <div className="ai-suggestions-box">
+                          <div className="ai-suggestions-head">
+                            <Lightbulb size={14} aria-hidden="true" />
+                            <strong>حلول مقترحة للتصوّر</strong>
+                          </div>
+                          <p className="ai-suggestions-disclaimer">
+                            أمثلة مقترحة قد لا تناسب مشروعك حرفياً، لكنها تساعدك على التصور والوصول لحل أفضل.
+                          </p>
+                          <ul className="ai-suggestions-list">
+                            {review.suggestions.map((sug, idx) => (
+                              <li key={idx}>{sug}</li>
+                            ))}
+                          </ul>
+                        </div>
                       )}
-                    </div>
+                    </>
                   )}
                 </div>
               );

@@ -195,12 +195,16 @@ export async function saveCloudProject(project: Project): Promise<void> {
 }
 
 export async function importCloudProjects(projects: Project[]): Promise<void> {
-  await fetch('/api/projects/import', {
+  const res = await fetch('/api/projects/import', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ projects }),
   });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || 'تعذر استيراد المشاريع في السحابة.');
+  }
 }
 
 export async function deleteCloudProject(projectId: string): Promise<void> {

@@ -151,7 +151,7 @@ export const LegalDialog: React.FC<LegalDialogProps> = ({
               <section className="legal-section">
                 <h3>1. ما هو «<span className="brand-wordmark">ميزان</span>»؟</h3>
                 <p>
-                  «<span className="brand-wordmark">ميزان</span>» أداة رقمية تساعدك على فحص توازن قرارات مشروعك عبر 30 سؤالاً. تتبع المنصة لـ <strong>مؤسسة مدارات القيمة</strong> (سجل تجاري : <span dir="ltr">7053980277</span>) في المملكة العربية السعودية.
+                  «<span className="brand-wordmark">ميزان</span>» أداة رقمية تساعدك على فحص توازن قرارات مشروعك عبر 33 سؤالاً. تتبع المنصة لـ <strong>مؤسسة مدارات القيمة</strong> (سجل تجاري : <span dir="ltr">7053980277</span>) في المملكة العربية السعودية.
                 </p>
               </section>
 

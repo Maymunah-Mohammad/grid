@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  Lightbulb,
   Loader2,
   RotateCcw,
   ShieldAlert,
@@ -29,6 +30,7 @@ interface MiniAiReview {
   id: string;
   verdict: MiniVerdict;
   feedback: string;
+  suggestions?: string[];
 }
 
 const MINI_ITEMS: MiniItem[] = [
@@ -163,10 +165,17 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
       if (Array.isArray(data?.reviews)) {
         for (const rev of data.reviews) {
           if (rev?.id && rev?.verdict && rev?.feedback) {
+            const suggestions = Array.isArray(rev.suggestions)
+              ? rev.suggestions
+                  .filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0)
+                  .map((s: string) => s.trim())
+                  .slice(0, 2)
+              : [];
             nextReviews[String(rev.id)] = {
               id: String(rev.id),
               verdict: rev.verdict as MiniVerdict,
               feedback: String(rev.feedback),
+              suggestions,
             };
           }
         }
@@ -236,7 +245,7 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
         }
         insight =
           aiSummary ||
-          'راجع تفسير الذكاء الاصطناعي تحت كل نقطة، وأكمل باقي الـ 27 نقطة في النسخة الكاملة.';
+          'راجع تفسير الذكاء الاصطناعي تحت كل نقطة، وأكمل باقي الـ 30 نقطة في النسخة الكاملة.';
       } else if (desPct > 0 && profPct === 0) {
         verdict = 'توازن غير مكتمل — خطر مالي';
         tone = 'warn';
@@ -379,6 +388,22 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
                             <strong>{verdictMeta.label}</strong>
                           </div>
                           <p>{review.feedback}</p>
+                          {review.suggestions && review.suggestions.length > 0 && (
+                            <div className="ai-suggestions-box compact">
+                              <div className="ai-suggestions-head">
+                                <Lightbulb size={13} aria-hidden="true" />
+                                <strong>حلول مقترحة للتصوّر</strong>
+                              </div>
+                              <p className="ai-suggestions-disclaimer">
+                                أمثلة قد لا تناسب مشروعك حرفياً، لكنها تساعدك على التصور والوصول لحل أفضل.
+                              </p>
+                              <ul className="ai-suggestions-list">
+                                {review.suggestions.map((sug, idx) => (
+                                  <li key={idx}>{sug}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -546,12 +571,12 @@ export const MiniBalanceCheck: React.FC<MiniBalanceCheckProps> = ({
             <span>
               {isSubscribed
                 ? 'انتقل إلى مشاريعك للفحص الكامل'
-                : 'أكمل الـ 27 نقطة المتبقية في النسخة الكاملة'}
+                : 'أكمل الـ 30 نقطة المتبقية في النسخة الكاملة'}
             </span>
             <ArrowLeft size={15} aria-hidden="true" />
           </button>
           <span className="mini-honest-note">
-            هذه تجربة سريعة لـ 3 نقاط فقط — النسخة الكاملة تشمل 30 سؤالاً، تدقيق مبرّراتك، والقصة المتوقعة.
+            هذه تجربة سريعة لـ 3 نقاط فقط — النسخة الكاملة تشمل 33 سؤالاً، تدقيق مبرّراتك، والقصة المتوقعة.
           </span>
         </aside>
       </div>

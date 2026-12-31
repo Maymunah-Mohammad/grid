@@ -66,7 +66,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
       <div className="empty-state-card">
         <h1 className="page-title">لا توجد مشاريع بعد</h1>
         <p>
-          ابدأ بإنشاء أول مشروع وحدّد نقاط <span className="brand-wordmark">ميزان</span> الـ 30 لترى تقييم التوازن والقصة المتوقعة وما يجب تجنّبه.
+          ابدأ بإنشاء أول مشروع وحدّد نقاط <span className="brand-wordmark">ميزان</span> الـ 33 لترى تقييم التوازن والقصة المتوقعة وما يجب تجنّبه.
         </p>
         <div className="empty-actions">
           <button type="button" className="btn-primary" onClick={onCreateNew}>
@@ -149,7 +149,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                 <div className="proj-meta-top">
                   <span className="stage-pill">{STAGE_LABELS[project.stage].title}</span>
                   <span className="checked-count-tag" dir="ltr">
-                    {project.checkedItems.length}/30
+                    {project.checkedItems.length}/33
                   </span>
                 </div>
                 <h3 className="proj-name">{project.name}</h3>

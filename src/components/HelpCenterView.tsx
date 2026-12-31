@@ -107,7 +107,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({
 
           <article className="help-step-card">
             <span className="help-step-num" aria-hidden="true">٢</span>
-            <h3>حدّد النقاط الـ 30 بصدق</h3>
+            <h3>حدّد النقاط الـ 33 بصدق</h3>
             <p>ضع ✓ فقط على النقاط المتحققة فعلياً، واكتب تبريرك أو دليلك لكل نقطة.</p>
           </article>
 

@@ -5429,6 +5429,51 @@ textarea {
   }
 }
 
+/* AI Suggested Solutions Box (inside full review & free mini-check) */
+.ai-suggestions-box {
+  margin-top: 0.55rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--navy);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.ai-suggestions-box.compact {
+  margin-top: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.ai-suggestions-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--navy);
+  font-size: 0.79rem;
+}
+
+.ai-suggestions-disclaimer {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.ai-suggestions-list {
+  margin: 0.15rem 0 0;
+  padding-inline-start: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: 0.81rem;
+  color: var(--ink);
+  line-height: 1.6;
+}
+
 /* Respect Reduced Motion (WCAG 2.3.3) */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -76,16 +76,72 @@ function decodeProjectsFromHash(): Project[] | null {
   try {
     const hash = window.location.hash || '';
     if (!hash.startsWith('#import=')) return null;
+    // Strip hash immediately so sensitive payload does not linger in browser URL
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
     const raw = hash.slice('#import='.length).replace(/-/g, '+').replace(/_/g, '/');
     const pad = raw.length % 4 === 0 ? '' : '='.repeat(4 - (raw.length % 4));
     const binary = atob(raw + pad);
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
     const json = new TextDecoder().decode(bytes);
-    const parsed = JSON.parse(json) as Project[];
-    return Array.isArray(parsed) ? parsed : null;
+    const parsed = JSON.parse(json) as unknown[];
+    if (!Array.isArray(parsed)) return null;
+    const sanitized = sanitizeImportedProjects(parsed);
+    return sanitized.length > 0 ? sanitized : null;
   } catch {
     return null;
   }
+}
+
+const VALID_STAGES = new Set<Project['stage']>(['idea', 'below_be', 'above_be', 'scale']);
+
+function sanitizeImportedProjects(list: unknown[]): Project[] {
+  const result: Project[] = [];
+  for (const item of list.slice(0, 50)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const rawId = typeof rec.id === 'string' ? rec.id.trim().slice(0, 80) : '';
+    const name = typeof rec.name === 'string' ? rec.name.trim().slice(0, 160) : '';
+    if (!rawId || !name || !/^[a-zA-Z0-9_.:-]+$/.test(rawId)) continue;
+
+    const idea = typeof rec.idea === 'string' ? rec.idea.trim().slice(0, 4000) : '';
+    const stage: Project['stage'] =
+      typeof rec.stage === 'string' && VALID_STAGES.has(rec.stage as Project['stage'])
+        ? (rec.stage as Project['stage'])
+        : 'idea';
+    const checkedItems = Array.isArray(rec.checkedItems)
+      ? Array.from(
+          new Set(
+            rec.checkedItems.filter(
+              (x): x is GridItemId => typeof x === 'string' && x in GRID_ITEMS
+            )
+          )
+        ).slice(0, 33)
+      : [];
+    const reasons: Partial<Record<GridItemId, string>> = {};
+    if (rec.reasons && typeof rec.reasons === 'object' && !Array.isArray(rec.reasons)) {
+      for (const [k, v] of Object.entries(rec.reasons as Record<string, unknown>)) {
+        if (k in GRID_ITEMS && typeof v === 'string') {
+          const trimmed = v.trim().slice(0, 500);
+          if (trimmed) reasons[k as GridItemId] = trimmed;
+        }
+      }
+    }
+    const createdAt =
+      typeof rec.createdAt === 'string' && !Number.isNaN(Date.parse(rec.createdAt))
+        ? rec.createdAt
+        : new Date().toISOString();
+
+    result.push({
+      id: rawId,
+      name,
+      idea,
+      stage,
+      checkedItems,
+      reasons,
+      createdAt,
+    });
+  }
+  return result;
 }
 
 function recoverLegacyLocalProjects(): Project[] {
@@ -167,7 +223,6 @@ function recoverLegacyLocalProjects(): Project[] {
 function storageKeyForUser(email?: string | null): string {
   if (!email) return STORAGE_KEY;
   const clean = email.trim().toLowerCase();
-  if (clean === 'wr.maymunah@gmail.com') return STORAGE_KEY;
   return `${STORAGE_KEY}_${clean}`;
 }
 
@@ -274,11 +329,7 @@ export const App: React.FC = () => {
     (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
 
   const loadUserWorkspace = useCallback(
-    async (
-      activeUser: AuthUser,
-      isCloud: boolean,
-      extraToImport?: Project[] | null
-    ) => {
+    async (activeUser: AuthUser, isCloud: boolean) => {
       if (!activeUser.isSubscribed) {
         setProjects([]);
         return;
@@ -286,14 +337,6 @@ export const App: React.FC = () => {
 
       if (isCloud) {
         try {
-          const toPush = extraToImport && extraToImport.length > 0 ? extraToImport : null;
-          if (toPush) {
-            await importCloudProjects(toPush);
-            window.history.replaceState(null, '', window.location.pathname + window.location.search);
-            setPendingHashImport(null);
-            showToast({ message: `تم نقل ${toPush.length} مشروع إلى حسابك السحابي بنجاح.` });
-          }
-
           const data = await fetchCloudProjects();
           if (data.cloudEnabled) {
             setProjects(data.projects);
@@ -306,7 +349,7 @@ export const App: React.FC = () => {
 
       setProjects(loadLocalProjectsForUser(activeUser.email));
     },
-    [showToast]
+    []
   );
 
   useEffect(() => {
@@ -327,7 +370,7 @@ export const App: React.FC = () => {
       if (status.marketingConfig?.publicSiteUrl) {
         setPublicSiteUrl(status.marketingConfig.publicSiteUrl);
       }
-      initAnalytics(status.marketingConfig);
+      initAnalytics(status.marketingConfig, { allowSessionReplay: !status.user });
       trackEvent('page_view');
 
       // Handle Moyasar payment callback redirect (?payment_callback=moyasar&plan=...&id=...&status=...)
@@ -352,7 +395,7 @@ export const App: React.FC = () => {
             if (!active) return;
             setUser(result.user);
             setCheckoutError(null);
-            await loadUserWorkspace(result.user, status.cloudEnabled, pendingHashImport);
+            await loadUserWorkspace(result.user, status.cloudEnabled);
             if (active) {
               trackEvent('purchase', {
                 plan: result.user.plan,
@@ -393,7 +436,7 @@ export const App: React.FC = () => {
 
       if (status.user) {
         if (status.user.isSubscribed) {
-          await loadUserWorkspace(status.user, status.cloudEnabled, pendingHashImport);
+          await loadUserWorkspace(status.user, status.cloudEnabled);
           if (active) setView({ type: 'projects' });
         } else {
           if (active) setView({ type: 'plans', preferredPlan: 'annual' });
@@ -407,7 +450,7 @@ export const App: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [loadUserWorkspace, pendingHashImport]);
+  }, [loadUserWorkspace]);
 
   useEffect(() => {
     if (!user?.isSubscribed || cloudEnabled) return;
@@ -435,7 +478,7 @@ export const App: React.FC = () => {
     setUser(loggedInUser);
     trackEvent(isNewAccount ? 'sign_up' : 'login', { provider: loggedInUser.provider || 'email' });
     if (loggedInUser.isSubscribed) {
-      await loadUserWorkspace(loggedInUser, cloudEnabled, pendingHashImport);
+      await loadUserWorkspace(loggedInUser, cloudEnabled);
       setView({ type: 'projects' });
       showToast({ message: `أهلاً بعودتك ${loggedInUser.name}!` });
     } else {
@@ -458,7 +501,7 @@ export const App: React.FC = () => {
       currency: 'SAR',
       mode: 'fallback',
     });
-    await loadUserWorkspace(updatedUser, cloudEnabled, pendingHashImport);
+    await loadUserWorkspace(updatedUser, cloudEnabled);
     setView({ type: 'projects' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast({
@@ -699,22 +742,45 @@ export const App: React.FC = () => {
   };
 
   const handleImportProjects = async (incoming: Project[]) => {
-    let valid = incoming.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string');
+    let valid = sanitizeImportedProjects(incoming);
     if (valid.length === 0) {
       showToast({ message: 'لم يتم العثور على مشاريع صالحة داخل الملف.', tone: 'error' });
       return;
     }
 
+    const existingIds = new Set(projects.map((p) => p.id));
     if (user?.maxProjects !== null && user?.maxProjects !== undefined) {
       const remaining = Math.max(0, user.maxProjects - projects.length);
-      if (remaining === 0) {
+      const allowed: Project[] = [];
+      let newCount = 0;
+      for (const p of valid) {
+        if (existingIds.has(p.id)) {
+          allowed.push(p);
+        } else if (newCount < remaining) {
+          allowed.push(p);
+          newCount += 1;
+        }
+      }
+      if (allowed.length === 0) {
         showToast({
           message: 'الباقة الشهرية تتيح مشروعاً واحداً فقط — يرجى الترقية للباقة السنوية لاستيراد مشاريع إضافية.',
           tone: 'error',
         });
         return;
       }
-      valid = valid.slice(0, remaining);
+      valid = allowed;
+    }
+
+    if (cloudEnabled) {
+      try {
+        await importCloudProjects(valid);
+      } catch (err: unknown) {
+        showToast({
+          message: err instanceof Error ? err.message : 'تعذر استيراد المشاريع في السحابة.',
+          tone: 'error',
+        });
+        return;
+      }
     }
 
     setProjects((prev) => {
@@ -722,11 +788,14 @@ export const App: React.FC = () => {
       for (const p of valid) map.set(p.id, p);
       return Array.from(map.values());
     });
-
-    if (cloudEnabled) {
-      await importCloudProjects(valid);
-    }
     showToast({ message: `تم استيراد ${valid.length} مشروع بنجاح.` });
+  };
+
+  const confirmHashImport = async () => {
+    if (!pendingHashImport) return;
+    const toImport = pendingHashImport;
+    setPendingHashImport(null);
+    await handleImportProjects(toImport);
   };
 
   if (booting) {
@@ -1191,7 +1260,12 @@ export const App: React.FC = () => {
         )}
       </header>
 
-      <main id="main-content" tabIndex={-1} className="page-container">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="page-container"
+        data-clarity-mask={user ? 'true' : undefined}
+      >
         {view.type === 'home' && !user && (
           <HomeLandingView
             user={user}
@@ -1228,7 +1302,7 @@ export const App: React.FC = () => {
         {view.type === 'projects' && isSubscribed && (
           <ProjectsListView
             projects={projects}
-            showTransferToCloud={isLocalhost && user?.email === 'wr.maymunah@gmail.com'}
+            showTransferToCloud={isLocalhost && Boolean(user?.isOwner)}
             onTransferToCloud={handleTransferToCloud}
             onOpenDetails={(projectId) => {
               setAiError(null);
@@ -1367,6 +1441,16 @@ export const App: React.FC = () => {
           </div>
         </div>
       </footer>
+
+      {pendingHashImport && pendingHashImport.length > 0 && isSubscribed && (
+        <ConfirmDialog
+          title={`تأكيد استيراد ${pendingHashImport.length} مشروع من الرابط؟`}
+          message="تضمّن الرابط الذي فتحته بيانات مشاريع للاستيراد. وافق فقط إذا كنتِ أنتِ من أنشأ هذا الرابط من جهازك."
+          confirmLabel="نعم، استورد المشاريع"
+          onConfirm={() => void confirmHashImport()}
+          onCancel={() => setPendingHashImport(null)}
+        />
+      )}
 
       {projectToDelete && (
         <ConfirmDialog

@@ -24,6 +24,7 @@ export const GRID_BOX_ORDER: GridBoxId[] = [
   'imitability',
   'adaptability',
   'readiness',
+  'validation',
 ];
 
 export const GRID_BOXES: Record<GridBoxId, GridBoxDef> = {
@@ -126,6 +127,16 @@ export const GRID_BOXES: Record<GridBoxId, GridBoxDef> = {
     shortAr: 'التشغيل',
     bookName: 'Operations & KPIs',
     itemIds: ['team_execution', 'tech_automation', 'metrics_kpis'],
+  },
+  validation: {
+    id: 'validation',
+    number: 11,
+    row: 'desirability',
+    col: 'market',
+    titleAr: 'التحقق والاختبار قبل الصرف',
+    shortAr: 'الاختبار',
+    bookName: 'Validation & Feasibility',
+    itemIds: ['demand_validation', 'mvp_pilot', 'feasibility_breakeven'],
   },
 };
 
@@ -388,6 +399,32 @@ export const GRID_ITEMS: Record<GridItemId, GridItemDef> = {
     titleAr: 'مؤشرات الأداء والأرقام',
     bookTerm: 'Metrics & KPIs',
     briefAr: 'قياس شهري منتظم للإيراد، الإشغال، ونقطة التعادل بأرقام حقيقية',
+  },
+
+  // 11. التحقق والاختبار قبل الصرف
+  demand_validation: {
+    id: 'demand_validation',
+    number: 31,
+    boxId: 'validation',
+    titleAr: 'التحقق من الطلب قبل البناء',
+    bookTerm: 'Demand Validation',
+    briefAr: 'استبيان أو مقابلات أو طلب مسبق يثبت وجود حاجة فعلية واستعداد للدفع',
+  },
+  mvp_pilot: {
+    id: 'mvp_pilot',
+    number: 32,
+    boxId: 'validation',
+    titleAr: 'الاختبار المصغّر (عيّنات / تجربة محدودة)',
+    bookTerm: 'Pilot / MVP Test',
+    briefAr: 'تجربة المنتج أو الخدمة على نطاق ضيق وبأقل تكلفة لاكتشاف الأخطاء قبل الاستثمار الكبير',
+  },
+  feasibility_breakeven: {
+    id: 'feasibility_breakeven',
+    number: 33,
+    boxId: 'validation',
+    titleAr: 'حسبة الجدوى ونقطة التعادل',
+    bookTerm: 'Feasibility & Break-even',
+    briefAr: 'معرفة رأس المال المطلوب وعدد المبيعات اللازم لتغطية المصاريف قبل التنفيذ',
   },
 };
 

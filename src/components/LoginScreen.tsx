@@ -244,8 +244,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               className="input-clean"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="6 أحرف على الأقل"
-              minLength={6}
+              placeholder={mode === 'register' ? '8 أحرف على الأقل' : 'كلمة المرور'}
+              minLength={mode === 'register' ? 8 : 1}
+              maxLength={128}
               required
               autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
             />
