@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   CreditCard,
-  FileText,
   FolderKanban,
   HelpCircle,
   LayoutDashboard,
@@ -11,8 +10,6 @@ import {
   LogOut,
   Menu,
   PlusCircle,
-  RotateCcw,
-  ShieldCheck,
   Undo2,
   X,
 } from 'lucide-react';
@@ -1373,10 +1370,10 @@ export const App: React.FC = () => {
             <p className="footer-tagline">
               أداة تشخيص وتوازن المشاريع التجارية
             </p>
-            <div className="footer-privacy-pill">
-              <Lock size={14} aria-hidden="true" />
+            <p className="footer-privacy-note">
+              <Lock size={13} aria-hidden="true" />
               <span>جميع المشاريع محمية بخصوصية تامة وعدم اطلاع من قبل الموقع.</span>
-            </div>
+            </p>
           </div>
 
           <div className="footer-trust-col">
@@ -1416,8 +1413,7 @@ export const App: React.FC = () => {
                 className="footer-legal-link"
                 onClick={() => setLegalTab('privacy')}
               >
-                <ShieldCheck size={14} aria-hidden="true" />
-                <span>سياسة الخصوصية</span>
+                سياسة الخصوصية
               </button>
               <span className="footer-legal-dot" aria-hidden="true">·</span>
               <button
@@ -1425,8 +1421,7 @@ export const App: React.FC = () => {
                 className="footer-legal-link"
                 onClick={() => setLegalTab('terms')}
               >
-                <FileText size={14} aria-hidden="true" />
-                <span>الشروط والأحكام</span>
+                الشروط والأحكام
               </button>
               <span className="footer-legal-dot" aria-hidden="true">·</span>
               <button
@@ -1434,8 +1429,7 @@ export const App: React.FC = () => {
                 className="footer-legal-link"
                 onClick={() => setLegalTab('refund')}
               >
-                <RotateCcw size={14} aria-hidden="true" />
-                <span>سياسة الاسترجاع والإلغاء</span>
+                سياسة الاسترجاع والإلغاء
               </button>
             </div>
           </div>

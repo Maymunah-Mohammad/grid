@@ -5799,8 +5799,121 @@ textarea {
 }
 
 .site-footer {
-  background: linear-gradient(180deg, #ffffff 0%, #fbf9f5 100%);
-  border-top: 1px solid rgba(20, 41, 71, 0.09);
+  position: relative;
+  background: linear-gradient(180deg, #fcfaf6 0%, #f5f1e8 100%);
+  border-top: 1px solid rgba(185, 174, 156, 0.45);
+}
+
+.site-footer::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  inset-inline: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(169, 129, 59, 0.4) 25%,
+    rgba(20, 41, 71, 0.45) 50%,
+    rgba(169, 129, 59, 0.4) 75%,
+    transparent 100%
+  );
+}
+
+.site-footer-inner {
+  padding: 2.6rem 1.5rem 2.1rem;
+  gap: 2rem;
+}
+
+.footer-brand-block {
+  gap: 0.55rem;
+}
+
+.footer-logo-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  border: 1px solid var(--gold-border);
+  background: #ffffff;
+}
+
+.footer-tagline {
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+}
+
+.footer-privacy-note {
+  margin: 0.15rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+.footer-privacy-note svg {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.footer-trust-col {
+  gap: 1.15rem;
+}
+
+.footer-badges {
+  gap: 1.15rem;
+}
+
+.footer-badge-saudi {
+  height: 38px;
+}
+
+.footer-badge-ai {
+  height: 27px;
+}
+
+.footer-payments-list {
+  gap: 0.9rem;
+}
+
+.payment-badge-pill {
+  height: 20px;
+  opacity: 0.7;
+  transition: opacity 0.18s ease;
+}
+
+.payment-badge-pill:hover {
+  opacity: 1;
+}
+
+.site-footer-bottom {
+  border-top: 1px solid rgba(20, 41, 71, 0.08);
+  background: rgba(20, 41, 71, 0.025);
+}
+
+.site-footer-bottom-inner {
+  padding: 1.15rem 1.5rem;
+}
+
+.footer-legal-links {
+  gap: 0.85rem;
+}
+
+.footer-legal-link {
+  padding: 0.25rem 0.2rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: transparent;
+}
+
+.footer-legal-link:hover {
+  background: transparent;
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 @media (max-width: 760px) {
@@ -5822,6 +5935,57 @@ textarea {
   .mini-check-card {
     border-radius: 18px;
     padding: 1rem;
+  }
+
+  /* Airy, Uncluttered Luxury Mobile Footer (all touch targets >= 44px) */
+  .site-footer-inner {
+    padding: 1.8rem 1.1rem 1.45rem;
+    gap: 1.35rem;
+  }
+
+  .footer-brand-block {
+    gap: 0.45rem;
+  }
+
+  .footer-privacy-note {
+    justify-content: center;
+    font-size: 0.75rem;
+  }
+
+  .footer-trust-col {
+    gap: 1rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid rgba(20, 41, 71, 0.07);
+  }
+
+  .footer-badge-saudi {
+    height: 32px;
+  }
+
+  .footer-badge-ai {
+    height: 23px;
+  }
+
+  .footer-payments-list {
+    justify-content: center;
+    gap: 0.75rem 0.9rem;
+  }
+
+  .site-footer-bottom-inner {
+    padding: 0.85rem 1rem 1.1rem;
+    gap: 0.45rem;
+  }
+
+  .footer-legal-links {
+    gap: 0.1rem 0.9rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(20, 41, 71, 0.07);
+  }
+
+  .footer-legal-link {
+    min-height: 44px;
+    padding: 0.45rem 0.5rem;
+    font-size: 0.8rem;
   }
 }
 

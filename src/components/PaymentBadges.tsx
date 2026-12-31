@@ -3,7 +3,6 @@ import React from 'react';
 export const PaymentBadges: React.FC = () => {
   return (
     <div className="footer-payments" aria-label="وسائل الدفع المقبولة عبر ميسّر">
-      <span className="footer-payments-label">وسائل الدفع :</span>
       <div className="footer-payments-list" dir="ltr">
         {/* Apple Pay */}
         <span className="payment-badge-pill" title="Apple Pay">
