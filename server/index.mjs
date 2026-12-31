@@ -36,7 +36,7 @@ const MOYASAR_PUBLISHABLE_KEY = (process.env.MOYASAR_PUBLISHABLE_KEY || '').trim
 const MOYASAR_SECRET_KEY = (process.env.MOYASAR_SECRET_KEY || '').trim();
 const MOYASAR_WEBHOOK_SECRET = (process.env.MOYASAR_WEBHOOK_SECRET || '').trim();
 const MOYASAR_IS_TEST = MOYASAR_PUBLISHABLE_KEY.startsWith('pk_test_');
-const DEFAULT_SITE_URL = 'https://grid-production-8bce75cc.up.railway.app';
+const DEFAULT_SITE_URL = 'https://mizan-for-businesses.up.railway.app';
 const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || DEFAULT_SITE_URL).trim().replace(/\/+$/, '');
 const PUBLIC_SITE_ORIGIN = (() => {
   try {

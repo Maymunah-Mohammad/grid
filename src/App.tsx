@@ -46,7 +46,7 @@ import type { GridItemId, Project, ToolFeedback } from './types/project';
 
 const STORAGE_KEY = 'the_grid_projects_v4';
 const PILATES_SEED_FLAG = 'the_grid_seeded_pilates_v1';
-const DEFAULT_CLOUD_URL = 'https://grid-production-8bce75cc.up.railway.app';
+const DEFAULT_CLOUD_URL = 'https://mizan-for-businesses.up.railway.app';
 
 type ViewMode =
   | { type: 'home' }
