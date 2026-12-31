@@ -510,6 +510,19 @@ textarea {
   background: var(--crimson-soft);
 }
 
+.btn-icon-danger {
+  color: var(--crimson);
+  border-color: rgba(166, 38, 38, 0.34);
+  background: var(--crimson-soft);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-icon-danger:hover {
+  color: #ffffff;
+  border-color: var(--crimson);
+  background: var(--crimson);
+}
+
 .empty-state-card {
   max-width: 520px;
   margin: 4rem auto;

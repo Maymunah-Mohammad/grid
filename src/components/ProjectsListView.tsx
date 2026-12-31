@@ -200,12 +200,12 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                   </button>
                   <button
                     type="button"
-                    className="btn-icon-subtle"
+                    className="btn-icon-subtle btn-icon-danger"
                     onClick={() => onRequestDeleteProject(project)}
                     title={`حذف مشروع ${project.name}`}
                     aria-label={`حذف مشروع ${project.name}`}
                   >
-                    <Trash2 size={15} aria-hidden="true" />
+                    <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </div>
               </div>
