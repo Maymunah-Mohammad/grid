@@ -31,6 +31,7 @@ export interface SessionStatus {
   moyasarPublishableKey: string;
   moyasarTestMode: boolean;
   moyasarServerVerifyReady: boolean;
+  passwordResetEmailReady?: boolean;
   user: AuthUser | null;
   aiQuota: AiQuotaInfo | null;
   cloudEnabled: boolean;
@@ -52,6 +53,7 @@ export async function fetchSessionStatus(): Promise<SessionStatus> {
       moyasarPublishableKey: '',
       moyasarTestMode: false,
       moyasarServerVerifyReady: false,
+      passwordResetEmailReady: false,
       user: null,
       aiQuota: null,
       cloudEnabled: false,
@@ -94,6 +96,43 @@ export async function loginWithEmail(params: {
     throw new Error(data.error || 'تعذر تسجيل الدخول.');
   }
   return data.user;
+}
+
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+  const res = await fetch('/api/auth/forgot-password', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || 'تعذر إرسال رابط إعادة تعيين كلمة المرور حالياً.');
+  }
+  return {
+    message:
+      data.message ||
+      'إذا كان هذا البريد مسجّلاً بكلمة مرور لدينا، فقد أرسلنا رابط إعادة تعيين كلمة المرور.',
+  };
+}
+
+export async function resetPasswordWithToken(params: {
+  token: string;
+  password: string;
+}): Promise<{ message: string }> {
+  const res = await fetch('/api/auth/reset-password', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || 'تعذر تحديث كلمة المرور. يرجى طلب رابط جديد.');
+  }
+  return {
+    message: data.message || 'تم تحديث كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول.',
+  };
 }
 
 export async function verifyGoogleCredential(credential: string): Promise<AuthUser> {
@@ -322,4 +361,28 @@ export async function resetTestSubscriptions(): Promise<{ resetCount: number }> 
     throw new Error(data.error || 'تعذر تصفير اشتراكات التجربة.');
   }
   return { resetCount: Number(data.resetCount || 0) };
+}
+
+export async function downloadEncryptedAdminBackup(): Promise<{ filename: string }> {
+  const res = await fetch('/api/admin/backup', {
+    method: 'GET',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || 'تعذر تحميل النسخة الاحتياطية المشفّرة.');
+  }
+  const cd = res.headers.get('content-disposition') || '';
+  const match = cd.match(/filename="([^"]+)"/i);
+  const filename = match?.[1] || `mizan-backup-${new Date().toISOString().slice(0, 10)}.enc.json`;
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return { filename };
 }

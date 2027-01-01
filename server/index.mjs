@@ -36,6 +36,12 @@ const MOYASAR_PUBLISHABLE_KEY = (process.env.MOYASAR_PUBLISHABLE_KEY || '').trim
 const MOYASAR_SECRET_KEY = (process.env.MOYASAR_SECRET_KEY || '').trim();
 const MOYASAR_WEBHOOK_SECRET = (process.env.MOYASAR_WEBHOOK_SECRET || '').trim();
 const MOYASAR_IS_TEST = MOYASAR_PUBLISHABLE_KEY.startsWith('pk_test_');
+const BREVO_API_KEY = (process.env.BREVO_API_KEY || '').trim();
+const BREVO_SENDER_EMAIL = (process.env.BREVO_SENDER_EMAIL || '').trim();
+const BREVO_SENDER_NAME = (process.env.BREVO_SENDER_NAME || 'ميزان').trim();
+const BREVO_EMAIL_READY = Boolean(BREVO_API_KEY && BREVO_SENDER_EMAIL);
+const BACKUP_ENCRYPTION_KEY = (process.env.BACKUP_ENCRYPTION_KEY || '').trim();
+const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const DEFAULT_SITE_URL = 'https://mizan-for-businesses.up.railway.app';
 const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || DEFAULT_SITE_URL).trim().replace(/\/+$/, '');
 const PUBLIC_SITE_ORIGIN = (() => {
@@ -116,6 +122,7 @@ const LOCAL_CONTACTS_PATH = path.join(__dirname, '.local-contacts.json');
 const LOCAL_PAYMENTS_PATH = path.join(__dirname, '.local-payments.json');
 const LOCAL_AI_USAGE_PATH = path.join(__dirname, '.local-ai-usage.json');
 const LOCAL_MARKETING_EVENTS_PATH = path.join(__dirname, '.local-marketing-events.json');
+const LOCAL_PASSWORD_RESETS_PATH = path.join(__dirname, '.local-password-resets.json');
 
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 
@@ -387,6 +394,18 @@ async function initDatabase() {
         ON grid_marketing_events (created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_grid_marketing_events_name
         ON grid_marketing_events (event_name, created_at DESC);
+      CREATE TABLE IF NOT EXISTS grid_password_resets (
+        id TEXT PRIMARY KEY,
+        user_email TEXT NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        expires_at TIMESTAMPTZ NOT NULL,
+        used_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_grid_password_resets_email
+        ON grid_password_resets (user_email, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_grid_password_resets_expires
+        ON grid_password_resets (expires_at);
     `);
 
     // One-time seed for the user's Pilates Studio project in cloud PostgreSQL
@@ -725,6 +744,155 @@ const feedbackLimiter = createRateLimiter({
   message: 'تم إرسال عدة تقييمات مؤخراً. يرجى المحاولة لاحقاً.',
 });
 
+const forgotPasswordIpLimiter = createRateLimiter({
+  keyPrefix: 'auth_forgot_ip',
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  message: 'تم إرسال عدة طلبات استعادة مؤخراً. يرجى الانتظار 15 دقيقة والمحاولة مرة أخرى.',
+});
+
+const forgotPasswordEmailLimiter = createRateLimiter({
+  keyPrefix: 'auth_forgot_email',
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  keySuffix: (req) => String(req.body?.email || '').trim().toLowerCase().slice(0, 160),
+  message: 'تم إرسال عدة طلبات استعادة لهذا البريد مؤخراً. يرجى الانتظار 15 دقيقة والمحاولة مرة أخرى.',
+});
+
+const resetPasswordLimiter = createRateLimiter({
+  keyPrefix: 'auth_reset_pw',
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  message: 'تم تجاوز عدد محاولات إعادة التعيين. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
+});
+
+const adminBackupLimiter = createRateLimiter({
+  keyPrefix: 'admin_backup',
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: 'تم تحميل عدة نسخ احتياطية مؤخراً. يرجى الانتظار بضع دقائق.',
+});
+
+// ==================== BREVO TRANSACTIONAL EMAIL & PASSWORD RESET HELPERS ====================
+function hashResetToken(rawToken) {
+  return crypto.createHash('sha256').update(String(rawToken || '')).digest('hex');
+}
+
+function readLocalPasswordResets() {
+  try {
+    if (fs.existsSync(LOCAL_PASSWORD_RESETS_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(LOCAL_PASSWORD_RESETS_PATH, 'utf-8'));
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore corrupt local file
+  }
+  return [];
+}
+
+function writeLocalPasswordResets(list) {
+  try {
+    writeLocalJsonAtomic(LOCAL_PASSWORD_RESETS_PATH, list);
+  } catch (err) {
+    console.error('[auth] Failed writing local password resets:', err);
+  }
+}
+
+function escapeHtmlAttr(value) {
+  return String(value || '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+async function sendBrevoPasswordResetEmail({ toEmail, toName, resetUrl }) {
+  if (!BREVO_EMAIL_READY) {
+    return { sent: false, reason: 'not_configured' };
+  }
+
+  const safeName = escapeHtmlAttr(toName || 'صاحب المشروع');
+  const safeUrl = escapeHtmlAttr(resetUrl);
+
+  const htmlContent = `<!doctype html>
+<html lang="ar" dir="rtl">
+  <head><meta charset="utf-8" /></head>
+  <body style="margin:0;padding:24px;background-color:#f6f3ed;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,Arial,sans-serif;color:#142947;direction:rtl;text-align:right;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e3dccf;border-radius:18px;overflow:hidden;">
+      <tr>
+        <td style="height:4px;background:linear-gradient(90deg,#142947,#9a7432,#142947);"></td>
+      </tr>
+      <tr>
+        <td style="padding:28px 28px 18px;">
+          <div style="font-size:22px;font-weight:800;color:#142947;margin-bottom:6px;">ميزان</div>
+          <div style="font-size:13px;color:#6b7280;margin-bottom:22px;">أداة تشخيص وتوازن المشاريع التجارية</div>
+          <h1 style="margin:0 0 12px;font-size:19px;color:#142947;">إعادة تعيين كلمة المرور</h1>
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.75;color:#2c3a4f;">
+            أهلاً ${safeName}،<br />
+            وصلنا طلب لإعادة تعيين كلمة المرور الخاصة بحسابك في «ميزان». اضغط على الزر أدناه لاختيار كلمة مرور جديدة :
+          </p>
+          <div style="margin:24px 0;text-align:center;">
+            <a href="${safeUrl}" style="display:inline-block;padding:13px 28px;background-color:#142947;color:#ffffff;text-decoration:none;border-radius:999px;font-size:15px;font-weight:700;">
+              تعيين كلمة مرور جديدة
+            </a>
+          </div>
+          <p style="margin:0 0 12px;font-size:13px;line-height:1.7;color:#5a6577;">
+            هذا الرابط صالح لمدة <strong>30 دقيقة</strong> فقط وللاستخدام مرة واحدة. إذا لم تطلب إعادة تعيين كلمة المرور، يمكنك تجاهل هذه الرسالة بأمان ولن يتغير أي شيء في حسابك.
+          </p>
+          <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#7b8594;word-break:break-all;">
+            إذا لم يعمل الزر، انسخ هذا الرابط وافتحه في المتصفح :<br />
+            <a href="${safeUrl}" style="color:#142947;">${safeUrl}</a>
+          </p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:14px 28px;background:#faf8f4;border-top:1px solid #ece6da;font-size:12px;color:#7b8594;">
+          تطوير مؤسسة مدارات القيمة · سجل تجاري : 7053980277
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  const textContent = [
+    `أهلاً ${toName || 'صاحب المشروع'}،`,
+    '',
+    'وصلنا طلب لإعادة تعيين كلمة المرور الخاصة بحسابك في «ميزان».',
+    'افتح الرابط التالي لتعيين كلمة مرور جديدة (صالح لمدة 30 دقيقة ولاستخدام واحد فقط) :',
+    resetUrl,
+    '',
+    'إذا لم تطلب ذلك يمكنك تجاهل هذه الرسالة بأمان.',
+  ].join('\n');
+
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': BREVO_API_KEY,
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({
+      sender: {
+        name: BREVO_SENDER_NAME,
+        email: BREVO_SENDER_EMAIL,
+      },
+      to: [{ email: toEmail, name: toName || undefined }],
+      subject: 'إعادة تعيين كلمة المرور — ميزان',
+      htmlContent,
+      textContent,
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Brevo API error (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  return { sent: true };
+}
+
 // Healthcheck
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -754,6 +922,7 @@ app.get('/api/auth/me', async (req, res) => {
       moyasarPublishableKey: MOYASAR_PUBLISHABLE_KEY,
       moyasarTestMode: MOYASAR_IS_TEST,
       moyasarServerVerifyReady: Boolean(MOYASAR_SECRET_KEY),
+      passwordResetEmailReady: BREVO_EMAIL_READY,
       user,
       aiQuota,
       cloudEnabled: dbReady,
@@ -907,11 +1076,220 @@ app.post('/api/auth/logout', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Forgot Password: issue 256-bit single-use token (stored as SHA-256 hash only) and send via Brevo
+const GENERIC_FORGOT_PASSWORD_MSG =
+  'إذا كان هذا البريد مسجّلاً بكلمة مرور لدينا، فقد أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني (صالح لمدة 30 دقيقة).';
+
+app.post(
+  '/api/auth/forgot-password',
+  forgotPasswordIpLimiter,
+  forgotPasswordEmailLimiter,
+  async (req, res) => {
+    const email =
+      typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 160) : '';
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'يرجى إدخال بريد إلكتروني صحيح.' });
+    }
+
+    if (IS_PROD && !BREVO_EMAIL_READY) {
+      console.warn('[mail] Password reset requested but BREVO_API_KEY / BREVO_SENDER_EMAIL not configured.');
+      return res.status(503).json({
+        error:
+          'خدمة إرسال بريد استعادة كلمة المرور قيد التفعيل حالياً. إذا كان حسابك عبر Google يمكنك الدخول به مباشرة، أو التواصل معنا عبر مركز المساعدة.',
+      });
+    }
+
+    try {
+      const existing = await getUserByEmail(email);
+
+      // Only issue reset token for existing email+password accounts; never reveal account existence or provider
+      if (existing && existing.password_hash) {
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        const tokenHash = hashResetToken(rawToken);
+        const expiresAtIso = new Date(Date.now() + PASSWORD_RESET_TTL_MS).toISOString();
+        const resetId = `pwr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+
+        if (dbReady && pool) {
+          await pool.query(
+            `UPDATE grid_password_resets
+             SET used_at = NOW()
+             WHERE user_email = $1 AND used_at IS NULL`,
+            [email]
+          );
+          await pool.query(
+            `INSERT INTO grid_password_resets (id, user_email, token_hash, expires_at)
+             VALUES ($1, $2, $3, $4)`,
+            [resetId, email, tokenHash, expiresAtIso]
+          );
+          await pool.query(
+            `DELETE FROM grid_password_resets WHERE expires_at < NOW() - INTERVAL '1 day'`
+          );
+        } else {
+          const nowMs = Date.now();
+          const list = readLocalPasswordResets()
+            .filter((item) => Date.parse(item.expires_at) > nowMs - 24 * 60 * 60 * 1000)
+            .map((item) =>
+              item.user_email === email && !item.used_at
+                ? { ...item, used_at: new Date(nowMs).toISOString() }
+                : item
+            );
+          list.unshift({
+            id: resetId,
+            user_email: email,
+            token_hash: tokenHash,
+            expires_at: expiresAtIso,
+            used_at: null,
+            created_at: new Date(nowMs).toISOString(),
+          });
+          writeLocalPasswordResets(list.slice(0, 500));
+        }
+
+        // Always build link from trusted configured PUBLIC_SITE_URL (never untrusted Host header)
+        const baseUrl = IS_PROD ? PUBLIC_SITE_URL : 'http://127.0.0.1:5173';
+        const resetUrl = `${baseUrl}/?reset_token=${encodeURIComponent(rawToken)}`;
+
+        if (BREVO_EMAIL_READY) {
+          await sendBrevoPasswordResetEmail({
+            toEmail: email,
+            toName: existing.name || email,
+            resetUrl,
+          });
+        } else if (!IS_PROD) {
+          console.log(`[mail:dev] Password reset link generated for ${email}: ${resetUrl}`);
+        }
+      }
+
+      return res.json({ ok: true, message: GENERIC_FORGOT_PASSWORD_MSG });
+    } catch (err) {
+      console.error('[auth] forgot-password error:', err);
+      return res.status(500).json({
+        error: 'تعذر إرسال رابط إعادة تعيين كلمة المرور حالياً. حاول مرة أخرى بعد قليل.',
+      });
+    }
+  }
+);
+
+// Reset Password: verify single-use SHA-256 token atomically, update password, and bump session_version
+app.post('/api/auth/reset-password', resetPasswordLimiter, async (req, res) => {
+  const rawToken = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  if (!/^[a-f0-9]{64}$/i.test(rawToken)) {
+    return res.status(400).json({
+      error: 'رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية. يرجى طلب رابط جديد.',
+    });
+  }
+  if (password.length < MIN_REGISTER_PASSWORD_LENGTH) {
+    return res.status(400).json({
+      error: `كلمة المرور يجب أن تكون ${MIN_REGISTER_PASSWORD_LENGTH} أحرف على الأقل.`,
+    });
+  }
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return res.status(400).json({
+      error: `كلمة المرور طويلة جداً (الحد الأقصى ${MAX_PASSWORD_LENGTH} حرفاً).`,
+    });
+  }
+
+  const tokenHash = hashResetToken(rawToken);
+
+  try {
+    let targetEmail = null;
+
+    if (dbReady && pool) {
+      const consumed = await pool.query(
+        `UPDATE grid_password_resets
+         SET used_at = NOW()
+         WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+         RETURNING user_email`,
+        [tokenHash]
+      );
+      if (consumed.rowCount === 0) {
+        return res.status(400).json({
+          error: 'رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية. يرجى طلب رابط جديد.',
+        });
+      }
+      targetEmail = String(consumed.rows[0].user_email || '').trim().toLowerCase();
+
+      const newPasswordHash = await hashPassword(password);
+      const updated = await pool.query(
+        `UPDATE grid_users
+         SET password_hash = $2,
+             session_version = COALESCE(session_version, 1) + 1,
+             updated_at = NOW()
+         WHERE email = $1
+         RETURNING email`,
+        [targetEmail, newPasswordHash]
+      );
+      if (updated.rowCount === 0) {
+        return res.status(400).json({
+          error: 'تعذر العثور على الحساب المرتبط بهذا الرابط.',
+        });
+      }
+      await pool.query(
+        `UPDATE grid_password_resets
+         SET used_at = NOW()
+         WHERE user_email = $1 AND used_at IS NULL`,
+        [targetEmail]
+      );
+    } else {
+      const nowMs = Date.now();
+      const list = readLocalPasswordResets();
+      const match = list.find(
+        (item) =>
+          item.token_hash === tokenHash &&
+          !item.used_at &&
+          Date.parse(item.expires_at) > nowMs
+      );
+      if (!match) {
+        return res.status(400).json({
+          error: 'رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية. يرجى طلب رابط جديد.',
+        });
+      }
+      targetEmail = String(match.user_email || '').trim().toLowerCase();
+      const nowIso = new Date(nowMs).toISOString();
+      const updatedList = list.map((item) =>
+        item.user_email === targetEmail && !item.used_at ? { ...item, used_at: nowIso } : item
+      );
+      writeLocalPasswordResets(updatedList);
+
+      const users = readLocalUsers();
+      if (!users[targetEmail]) {
+        return res.status(400).json({
+          error: 'تعذر العثور على الحساب المرتبط بهذا الرابط.',
+        });
+      }
+      users[targetEmail].password_hash = await hashPassword(password);
+      users[targetEmail].session_version = Number(users[targetEmail].session_version || 1) + 1;
+      users[targetEmail].updated_at = nowIso;
+      writeLocalUsers(users);
+    }
+
+    res.clearCookie(COOKIE_NAME, {
+      httpOnly: true,
+      secure: IS_PROD,
+      sameSite: 'lax',
+      path: '/',
+    });
+
+    return res.json({
+      ok: true,
+      message: 'تم تحديث كلمة المرور بنجاح وإغلاق الجلسات السابقة. يمكنك الآن تسجيل الدخول.',
+    });
+  } catch (err) {
+    console.error('[auth] reset-password error:', err);
+    return res.status(500).json({
+      error: 'تعذر تحديث كلمة المرور حالياً. حاول مرة أخرى.',
+    });
+  }
+});
+
 // Permanently delete the authenticated user's own account and all projects
 app.delete('/api/auth/account', requireAuth, async (req, res) => {
   const email = req.user.email.toLowerCase();
   try {
     if (dbReady && pool) {
+      await pool.query('DELETE FROM grid_password_resets WHERE user_email = $1', [email]);
       await pool.query('DELETE FROM grid_projects WHERE owner_email = $1', [email]);
       await pool.query('DELETE FROM grid_ai_usage WHERE user_email = $1', [email]);
       await pool.query('DELETE FROM grid_users WHERE email = $1', [email]);
@@ -2766,6 +3144,114 @@ app.post('/api/admin/reset-test-subscriptions', requireOwner, async (_req, res) 
   }
 });
 
+// Owner-only AES-256-GCM Encrypted Full Database Backup Snapshot (Disaster Recovery on Hobby Plan)
+app.get('/api/admin/backup', requireOwner, adminBackupLimiter, async (_req, res) => {
+  const encryptionSecret =
+    BACKUP_ENCRYPTION_KEY.length >= 16 ? BACKUP_ENCRYPTION_KEY : SESSION_SECRET;
+
+  try {
+    const exportedAt = new Date().toISOString();
+    let tables;
+
+    if (dbReady && pool) {
+      const [usersRes, projectsRes, paymentsRes, aiUsageRes, feedbackRes, contactsRes] =
+        await Promise.all([
+          pool.query('SELECT * FROM grid_users ORDER BY created_at DESC'),
+          pool.query('SELECT * FROM grid_projects ORDER BY updated_at DESC'),
+          pool.query('SELECT * FROM grid_payments ORDER BY created_at DESC'),
+          pool.query('SELECT * FROM grid_ai_usage ORDER BY updated_at DESC'),
+          pool.query('SELECT * FROM grid_feedback ORDER BY created_at DESC'),
+          pool.query('SELECT * FROM grid_contacts ORDER BY created_at DESC'),
+        ]);
+      tables = {
+        grid_users: usersRes.rows,
+        grid_projects: projectsRes.rows,
+        grid_payments: paymentsRes.rows,
+        grid_ai_usage: aiUsageRes.rows,
+        grid_feedback: feedbackRes.rows,
+        grid_contacts: contactsRes.rows,
+      };
+    } else {
+      let localFeedback = [];
+      let localContacts = [];
+      try {
+        if (fs.existsSync(LOCAL_FEEDBACK_PATH)) {
+          localFeedback = JSON.parse(fs.readFileSync(LOCAL_FEEDBACK_PATH, 'utf-8'));
+        }
+      } catch {
+        localFeedback = [];
+      }
+      try {
+        if (fs.existsSync(LOCAL_CONTACTS_PATH)) {
+          localContacts = JSON.parse(fs.readFileSync(LOCAL_CONTACTS_PATH, 'utf-8'));
+        }
+      } catch {
+        localContacts = [];
+      }
+      tables = {
+        grid_users: Object.values(readLocalUsers()),
+        grid_projects: [],
+        grid_payments: Object.values(readLocalPayments()),
+        grid_ai_usage: Object.entries(readLocalAiUsage()).map(([k, used_count]) => ({
+          key: k,
+          used_count,
+        })),
+        grid_feedback: Array.isArray(localFeedback) ? localFeedback : [],
+        grid_contacts: Array.isArray(localContacts) ? localContacts : [],
+      };
+    }
+
+    const counts = {
+      users: tables.grid_users.length,
+      projects: tables.grid_projects.length,
+      payments: tables.grid_payments.length,
+      aiUsage: tables.grid_ai_usage.length,
+      feedback: tables.grid_feedback.length,
+      contacts: tables.grid_contacts.length,
+    };
+
+    const plaintext = Buffer.from(
+      JSON.stringify({
+        version: 1,
+        exportedAt,
+        source: dbReady ? 'postgresql' : 'local',
+        site: PUBLIC_SITE_URL,
+        counts,
+        tables,
+      }),
+      'utf-8'
+    );
+
+    const salt = crypto.randomBytes(16);
+    const iv = crypto.randomBytes(12);
+    const key = await scryptAsync(encryptionSecret, salt, 32);
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+    const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+    const authTag = cipher.getAuthTag();
+
+    const envelope = {
+      format: 'mizan-encrypted-backup-v1',
+      alg: 'aes-256-gcm',
+      kdf: 'scrypt',
+      exportedAt,
+      counts,
+      salt: salt.toString('base64'),
+      iv: iv.toString('base64'),
+      authTag: authTag.toString('base64'),
+      ciphertext: ciphertext.toString('base64'),
+    };
+
+    const stamp = exportedAt.replace(/[:.]/g, '-').slice(0, 16);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="mizan-backup-${stamp}.enc.json"`);
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.send(JSON.stringify(envelope, null, 2));
+  } catch (err) {
+    console.error('[admin] backup export error:', err);
+    return res.status(500).json({ error: 'تعذر إنشاء النسخة الاحتياطية المشفّرة حالياً.' });
+  }
+});
+
 // ==================== DYNAMIC SEO ROUTES (robots.txt & sitemap.xml) ====================
 app.get('/robots.txt', (_req, res) => {
   res.type('text/plain; charset=utf-8');
@@ -2811,9 +3297,34 @@ if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
 }
 
 initDatabase().then(() => {
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(
-      `[server] ميزان listening on http://0.0.0.0:${PORT} (auth=${Boolean(GOOGLE_CLIENT_ID)}, db=${dbReady}, ai=${Boolean(GEMINI_API_KEY)})`
+      `[server] ميزان listening on http://0.0.0.0:${PORT} (auth=${Boolean(GOOGLE_CLIENT_ID)}, db=${dbReady}, ai=${Boolean(GEMINI_API_KEY)}, mail=${BREVO_EMAIL_READY})`
     );
   });
+
+  // Graceful shutdown for zero-downtime Railway deployments (paired with /api/health)
+  let shuttingDown = false;
+  const shutdown = (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[server] Received ${signal} — draining active requests...`);
+    const forceTimer = setTimeout(() => {
+      console.error('[server] Forced shutdown after timeout.');
+      process.exit(1);
+    }, 10000);
+    if (typeof forceTimer.unref === 'function') forceTimer.unref();
+
+    server.close(async () => {
+      try {
+        if (pool) await pool.end();
+      } catch (err) {
+        console.error('[db] Error closing pool during shutdown:', err);
+      }
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 });

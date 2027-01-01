@@ -3,6 +3,7 @@ import {
   BarChart3,
   CheckCircle2,
   CreditCard,
+  Download,
   Loader2,
   Lock,
   Mail,
@@ -15,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  downloadEncryptedAdminBackup,
   fetchAdminOverview,
   resetTestSubscriptions,
   type AdminOverviewData,
@@ -63,6 +65,8 @@ export const AdminDashboardView: React.FC = () => {
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetNotice, setResetNotice] = useState<string | null>(null);
+  const [downloadingBackup, setDownloadingBackup] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
 
   const loadData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -120,6 +124,22 @@ export const AdminDashboardView: React.FC = () => {
     }
   };
 
+  const handleDownloadBackup = async () => {
+    setDownloadingBackup(true);
+    setBackupNotice(null);
+    setError(null);
+    try {
+      const { filename } = await downloadEncryptedAdminBackup();
+      setBackupNotice(
+        `تم تحميل النسخة الاحتياطية المشفّرة (${filename}) بتشفير AES-256-GCM بنجاح. احتفظي بها في مكان آمن.`
+      );
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'تعذر تحميل النسخة الاحتياطية المشفّرة.');
+    } finally {
+      setDownloadingBackup(false);
+    }
+  };
+
   if (loading && !data) {
     return (
       <section className="admin-page" aria-label="لوحة الإدارة">
@@ -147,16 +167,39 @@ export const AdminDashboardView: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="btn-outline admin-refresh-btn"
-          onClick={() => void loadData(true)}
-          disabled={refreshing}
-        >
-          <RefreshCw size={15} className={refreshing ? 'spin' : ''} aria-hidden="true" />
-          <span>تحديث البيانات</span>
-        </button>
+        <div className="admin-header-actions">
+          <button
+            type="button"
+            className="btn-outline admin-backup-btn"
+            onClick={() => void handleDownloadBackup()}
+            disabled={downloadingBackup}
+          >
+            {downloadingBackup ? (
+              <Loader2 size={15} className="spin" aria-hidden="true" />
+            ) : (
+              <Download size={15} aria-hidden="true" />
+            )}
+            <span>نسخة احتياطية مشفّرة</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-outline admin-refresh-btn"
+            onClick={() => void loadData(true)}
+            disabled={refreshing}
+          >
+            <RefreshCw size={15} className={refreshing ? 'spin' : ''} aria-hidden="true" />
+            <span>تحديث البيانات</span>
+          </button>
+        </div>
       </div>
+
+      {backupNotice && (
+        <div className="auth-success-banner admin-backup-notice" role="status" aria-live="polite">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          <span>{backupNotice}</span>
+        </div>
+      )}
 
       {error && (
         <div className="login-error" role="alert">

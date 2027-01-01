@@ -6046,6 +6046,61 @@ textarea {
   }
 }
 
+/* Password Reset & Admin Encrypted Backup UI */
+.auth-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.35rem;
+}
+
+.auth-forgot-link {
+  font-size: 0.84rem;
+  color: var(--navy);
+  min-height: 44px;
+  padding: 0 0.2rem;
+}
+
+.auth-success-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 12px;
+  background: #edf7f2;
+  border: 1px solid rgba(21, 97, 74, 0.24);
+  color: #15533f;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  margin-bottom: 1rem;
+}
+
+.auth-success-banner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.admin-backup-btn {
+  min-height: 44px;
+  border-color: rgba(154, 116, 50, 0.35);
+  color: var(--navy-deep);
+}
+
+.admin-backup-btn:hover {
+  border-color: var(--gold);
+  background: rgba(154, 116, 50, 0.08);
+}
+
+.admin-backup-notice {
+  margin-bottom: 1.25rem;
+}
+
 /* Respect Reduced Motion (WCAG 2.3.3) */
 @media (prefers-reduced-motion: reduce) {
   *,

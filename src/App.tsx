@@ -47,7 +47,7 @@ const DEFAULT_CLOUD_URL = 'https://mizan-for-businesses.up.railway.app';
 
 type ViewMode =
   | { type: 'home' }
-  | { type: 'auth'; mode: 'register' | 'login' }
+  | { type: 'auth'; mode: 'register' | 'login' | 'forgot' | 'reset'; resetToken?: string }
   | { type: 'plans'; preferredPlan?: 'monthly_trial' | 'annual' }
   | { type: 'projects' }
   | { type: 'new'; editingId?: string }
@@ -392,8 +392,19 @@ export const App: React.FC = () => {
       initAnalytics(status.marketingConfig, { allowSessionReplay: !status.user });
       trackEvent('page_view');
 
-      // Handle Moyasar payment callback redirect (?payment_callback=moyasar&plan=...&id=...&status=...)
+      // Handle password reset link (?reset_token=...) and scrub token from browser URL immediately
       const params = new URLSearchParams(window.location.search);
+      const rawResetToken = (params.get('reset_token') || '').trim();
+      if (rawResetToken) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+        if (active) {
+          setView({ type: 'auth', mode: 'reset', resetToken: rawResetToken });
+          setBooting(false);
+        }
+        return;
+      }
+
+      // Handle Moyasar payment callback redirect (?payment_callback=moyasar&plan=...&id=...&status=...)
       const isMoyasarCb = params.get('payment_callback') === 'moyasar';
       if (isMoyasarCb) {
         const paymentId = (params.get('id') || '').trim();
@@ -1296,10 +1307,11 @@ export const App: React.FC = () => {
           />
         )}
 
-        {view.type === 'auth' && !user && (
+        {view.type === 'auth' && (!user || view.mode === 'reset') && (
           <LoginScreen
             googleClientId={googleClientId}
             initialMode={view.mode}
+            initialResetToken={view.resetToken}
             onSuccess={(u, isNew) => void handleAuthSuccess(u, isNew)}
             onBackHome={() => setView({ type: 'home' })}
           />
