@@ -848,7 +848,7 @@ async function sendBrevoPasswordResetEmail({ toEmail, toName, resetUrl }) {
       </tr>
       <tr>
         <td style="padding:14px 28px;background:#faf8f4;border-top:1px solid #ece6da;font-size:12px;color:#7b8594;">
-          تطوير مؤسسة مدارات القيمة · سجل تجاري : 7053980277
+          تطوير <a href="https://madaratalqimah.com/" style="color:#142947;text-decoration:underline;">مؤسسة مدارات القيمة</a> · سجل تجاري : 7053980277
         </td>
       </tr>
     </table>

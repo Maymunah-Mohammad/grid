@@ -3758,11 +3758,16 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: var(--ink);
-  text-decoration: none;
-  padding: 0.18rem 0.35rem;
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(20, 41, 71, 0.28);
+  padding: 0.18rem 0.25rem;
   border-radius: 6px;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease, background 0.15s ease;
 }
 
 .footer-founder-link svg {
@@ -3772,17 +3777,18 @@ textarea {
 }
 
 .footer-founder-name {
-  font-weight: 700;
+  font-weight: 400;
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-thickness: 1.5px;
-  text-decoration-color: var(--border-strong);
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(20, 41, 71, 0.28);
   transition: text-decoration-color 0.15s ease;
 }
 
 .footer-founder-link:hover {
-  background: var(--surface-tint);
+  background: rgba(20, 41, 71, 0.04);
   color: var(--navy);
+  text-decoration-color: var(--navy);
 }
 
 .footer-founder-link:hover svg {
@@ -3790,6 +3796,18 @@ textarea {
 }
 
 .footer-founder-link:hover .footer-founder-name {
+  text-decoration-color: var(--navy);
+}
+
+.legal-inline-link {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(20, 41, 71, 0.35);
+}
+
+.legal-inline-link:hover {
   text-decoration-color: var(--navy);
 }
 

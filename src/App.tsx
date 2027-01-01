@@ -1433,7 +1433,15 @@ export const App: React.FC = () => {
           <div className="site-footer-bottom-inner">
             <div className="footer-founder-group">
               <span className="footer-founder-credit">
-                تطوير مؤسسة مدارات القيمة
+                تطوير{' '}
+                <a
+                  href="https://madaratalqimah.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="footer-founder-link"
+                >
+                  مؤسسة مدارات القيمة
+                </a>
               </span>
               <span className="footer-legal-dot" aria-hidden="true">·</span>
               <span className="footer-cr-number">
