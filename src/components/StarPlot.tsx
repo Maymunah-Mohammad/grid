@@ -156,17 +156,25 @@ export const StarPlot: React.FC<StarPlotProps> = ({ analysis, size = 'full' }) =
         })}
       </svg>
 
+      <div className={`star-legend ${isCompact ? 'compact' : 'full'}`}>
+        <span>
+          <i
+            className="swatch solid"
+            style={{ backgroundColor: tone.fill, borderColor: tone.stroke }}
+            aria-hidden="true"
+          />
+          {isCompact ? 'الوضع الحالي' : 'وضعك الحالي'}
+        </span>
+        <span>
+          <i className="swatch dashed" aria-hidden="true" />
+          {isCompact ? 'المتوازن للمرحلة' : 'الشكل المتوازن لمرحلتك'}
+        </span>
+      </div>
+
       {!isCompact && (
-        <div className="star-legend">
-          <span>
-            <i className="swatch solid" style={{ backgroundColor: tone.stroke }} aria-hidden="true" />
-            وضعك الحالي
-          </span>
-          <span>
-            <i className="swatch dashed" aria-hidden="true" />
-            الشكل المتوازن لمرحلتك
-          </span>
-        </div>
+        <p className="star-read-hint">
+          أي محور يكون فيه الملوّن داخل الخط المتقطّع يعني فجوة تحتاج تركيزاً في مرحلتك الحالية.
+        </p>
       )}
     </div>
   );

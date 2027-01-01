@@ -623,28 +623,56 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.1rem;
-  margin-top: 0.35rem;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  margin-top: 0.45rem;
   font-size: 0.78rem;
   color: var(--ink-secondary);
+}
+
+.star-legend.compact {
+  gap: 0.3rem 0.65rem;
+  margin-top: 0.25rem;
+  font-size: 0.7rem;
+  color: var(--ink-muted);
 }
 
 .star-legend span {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.38rem;
+  white-space: nowrap;
 }
 
 .swatch {
   display: inline-block;
-  width: 16px;
-  height: 3px;
-  border-radius: 2px;
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.star-legend.compact .swatch {
+  width: 12px;
+  height: 8px;
+}
+
+.swatch.solid {
+  border: 2px solid var(--navy);
 }
 
 .swatch.dashed {
-  height: 0;
-  border-top: 2px dashed var(--navy);
+  background: rgba(30, 58, 95, 0.06);
+  border: 1.5px dashed var(--navy);
+}
+
+.star-read-hint {
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  text-align: center;
+  max-width: 34ch;
 }
 
 .gauge-wrap {
