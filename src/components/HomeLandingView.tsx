@@ -386,7 +386,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </li>
               <li>
                 <Check size={15} aria-hidden="true" />
-                <span>حفظ سحابي دائم + تصدير واستيراد النسخ الاحتياطية</span>
+                <span>تصدير واستيراد النسخ الاحتياطية للمشاريع</span>
               </li>
             </ul>
 
