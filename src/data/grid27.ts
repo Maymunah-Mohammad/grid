@@ -435,7 +435,7 @@ export const ALL_GRID_ITEMS: GridItemId[] = GRID_BOX_ORDER.flatMap(
 export const PILATES_STUDIO_PROJECT: Project = {
   id: 'proj_pilates_studio',
   name: 'استديو البيلاتس',
-  idea: 'استديو بيلاتس متخصص — جاهز لاختيار نقاط ميزان الـ 30 وتقييم توازن الاستراتيجية.',
+  idea: 'استديو بيلاتس متخصص — جاهز لتقييم توازن الاستراتيجية عبر «ميزان».',
   stage: 'idea',
   checkedItems: [],
   reasons: {},

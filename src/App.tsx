@@ -223,6 +223,16 @@ function storageKeyForUser(email?: string | null): string {
   return `${STORAGE_KEY}_${clean}`;
 }
 
+function sanitizeLegacyProjectIdea(idea: string): string {
+  if (!idea) return '';
+  return idea
+    .replace(
+      /جاهز لاختيار نقاط\s+(?:The\s+Grid|ميزان)\s+الـ\s*(?:27|30)\s+وتقييم توازن الاستراتيجية/gi,
+      'جاهز لتقييم توازن الاستراتيجية عبر «ميزان»'
+    )
+    .replace(/\bThe\s+Grid\b/gi, '«ميزان»');
+}
+
 function loadLocalProjectsForUser(email?: string | null): Project[] {
   const key = storageKeyForUser(email);
   let current: Project[] = [];
@@ -230,7 +240,13 @@ function loadLocalProjectsForUser(email?: string | null): Project[] {
     const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw) as Project[];
-      if (Array.isArray(parsed)) current = parsed;
+      if (Array.isArray(parsed)) {
+        current = parsed.map((p) =>
+          p && typeof p.idea === 'string'
+            ? { ...p, idea: sanitizeLegacyProjectIdea(p.idea) }
+            : p
+        );
+      }
     }
   } catch {
     // ignore storage errors
@@ -336,7 +352,13 @@ export const App: React.FC = () => {
         try {
           const data = await fetchCloudProjects();
           if (data.cloudEnabled) {
-            setProjects(data.projects);
+            setProjects(
+              data.projects.map((p) =>
+                p && typeof p.idea === 'string'
+                  ? { ...p, idea: sanitizeLegacyProjectIdea(p.idea) }
+                  : p
+              )
+            );
             return;
           }
         } catch {

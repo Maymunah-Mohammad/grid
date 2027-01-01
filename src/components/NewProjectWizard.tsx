@@ -93,7 +93,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
         >
           <span className="stepper-num">2</span>
           <span>
-            الـ 30 نقطة في <span className="brand-wordmark">ميزان</span>
+            الـ 33 نقطة في <span className="brand-wordmark">ميزان</span>
           </span>
         </button>
       </div>
